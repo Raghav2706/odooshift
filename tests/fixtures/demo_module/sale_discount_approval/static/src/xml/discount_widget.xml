@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Legacy client-side QWeb template, declared via the removed 'qweb' manifest
+    key. Uses t-esc, which must become t-out.
+-->
+<templates id="template" xml:space="preserve">
+
+    <t t-name="sale_discount_approval.DiscountBadge">
+        <span class="o_discount_badge" t-att-class="widget.cssClass">
+            <t t-esc="widget.formattedValue"/>
+        </span>
+    </t>
+
+    <t t-name="sale_discount_approval.ApprovalHint">
+        <div class="o_discount_hint text-muted">
+            Threshold: <t t-esc="widget.threshold"/>%
+        </div>
+    </t>
+
+</templates>

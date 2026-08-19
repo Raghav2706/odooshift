@@ -1,0 +1,633 @@
+﻿<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OdooShift â€” Odoo module migration</title>
+
+    <!-- Tailwind for layout utilities only; all colour/theming lives in theme.css -->
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <!-- jsdiff: LCS line diffing, so the side-by-side view is real, not heuristic -->
+    <script src="https://cdn.jsdelivr.net/npm/diff@5.2.0/dist/diff.min.js"></script>
+    <!-- highlight.js: syntax colouring for the diff panes -->
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/python.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/xml.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/javascript.min.js"></script>
+    <!-- marked: renders report.md in the Report tab -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@14.1.3/marked.min.js"></script>
+
+    <link rel="stylesheet" href="/static/theme.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="/static/app.js"></script>
+  </head>
+
+  <body>
+    <!-- Icon sprite: inline rather than an icon-font/JS library so icons survive
+         Alpine re-renders with no flicker and no extra network round-trip. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+      </symbol>
+      <symbol id="i-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m7.5 4.27 9 5.15" /><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" />
+      </symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M5 5l1.5 1.5M17.5 17.5 19 19M2 12h2M20 12h2M5 19l1.5-1.5M17.5 6.5 19 5" />
+      </symbol>
+      <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="6 3 20 12 6 21 6 3" />
+      </symbol>
+    </svg>
+
+    <div
+      x-data="odooShift()"
+      x-init="boot()"
+      x-cloak
+      class="flex h-screen flex-col overflow-hidden"
+    >
+      <!-- ================= top bar ================= -->
+      <header class="o-navbar">
+        <div class="o-navbar__brand">
+          OdooShift
+          <small>Odoo module migration</small>
+        </div>
+
+        <div class="ml-auto flex items-center gap-1">
+          <button
+            class="o-navbar__link"
+            @click="view = 'upload'; stopStream()"
+            x-show="view !== 'upload'"
+          >
+            <svg class="inline h-3.5 w-3.5 align-[-2px]"><use href="#i-back" /></svg>
+            New migration
+          </button>
+          <button class="o-navbar__link" @click="toggleTheme()" :title="`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`">
+            <svg class="inline h-4 w-4 align-[-3px]"><use href="#i-theme" /></svg>
+          </button>
+          <span
+            class="o-navbar__user"
+            x-show="user"
+            :title="user?.email"
+            x-text="user?.display_name"
+          ></span>
+          <button class="o-navbar__link" @click="logout()">Sign out</button>
+        </div>
+      </header>
+
+      <!-- ================= control panel ================= -->
+      <div class="o-control-panel">
+        <div class="o-breadcrumb">
+          <span x-show="view === 'upload'" class="o-breadcrumb__current">Migrations</span>
+          <template x-if="view === 'job' && job">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <a href="#" @click.prevent="view = 'upload'; stopStream()">Migrations</a>
+              <span class="o-breadcrumb__sep">/</span>
+              <span class="o-breadcrumb__current truncate" x-text="job.module_name"></span>
+              <span class="o-badge o-badge--plum" x-text="`${job.source_version} â†’ ${job.target_version}`"></span>
+              <span class="o-badge" :class="statusBadgeClass(job.status)" x-text="job.status"></span>
+              <span
+                x-show="job.partial"
+                class="o-badge o-badge--warning"
+                title="Finished, but at least one file needs human review"
+                >PARTIAL</span
+              >
+            </span>
+          </template>
+        </div>
+
+        <div class="ml-auto flex items-center gap-2" x-show="view === 'job' && job">
+          <button class="o-btn o-btn--secondary o-btn--sm" @click="refreshJob()" :disabled="loading">
+            <svg class="h-3.5 w-3.5"><use href="#i-refresh" /></svg> Refresh
+          </button>
+          <button
+            class="o-btn o-btn--secondary o-btn--sm"
+            @click="downloadReport()"
+            :disabled="!artifacts.report"
+            :title="artifacts.report ? 'Download report.md' : 'Available once the job reaches REPORTING'"
+          >
+            <svg class="h-3.5 w-3.5"><use href="#i-file" /></svg> Report
+          </button>
+          <button
+            class="o-btn o-btn--primary o-btn--sm"
+            @click="downloadZip()"
+            :disabled="!artifacts.zip"
+            :title="artifacts.zip ? 'Download the migrated module' : 'Available once the module is packaged'"
+          >
+            <svg class="h-3.5 w-3.5"><use href="#i-download" /></svg> Download module
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= body ================= -->
+      <main class="o-scroll flex-1 overflow-y-auto">
+        <!-- ---------- UPLOAD ---------- -->
+        <section x-show="view === 'upload'" class="mx-auto grid max-w-6xl gap-5 p-5 lg:grid-cols-5">
+          <div class="o-card lg:col-span-3">
+            <div class="o-card__header">
+              <span class="o-card__title">Migrate a module</span>
+            </div>
+            <div class="space-y-4 p-5">
+              <div
+                class="o-dropzone"
+                :class="{ 'is-dragging': dragging, 'has-file': !!file }"
+                @dragover.prevent="dragging = true"
+                @dragleave.prevent="dragging = false"
+                @drop.prevent="onDrop($event)"
+                @click="$refs.fileInput.click()"
+              >
+                <input
+                  x-ref="fileInput"
+                  type="file"
+                  accept=".zip,application/zip"
+                  class="hidden"
+                  @change="pickFile($event.target.files[0])"
+                />
+                <template x-if="!file">
+                  <div class="space-y-1.5">
+                    <svg class="mx-auto h-8 w-8" style="color: var(--o-muted)"><use href="#i-upload" /></svg>
+                    <p class="font-medium" style="color: var(--o-heading)">
+                      Drop a zipped Odoo module here
+                    </p>
+                    <p class="text-xs" style="color: var(--o-muted)">
+                      or click to browse &middot; must contain
+                      <code>__manifest__.py</code> &middot; max
+                      <span x-text="formatBytes(limits.maxUpload)"></span>
+                    </p>
+                  </div>
+                </template>
+                <template x-if="file">
+                  <div class="flex items-center gap-3 text-left">
+                    <svg class="h-8 w-8 flex-shrink-0" style="color: var(--o-teal)"><use href="#i-package" /></svg>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate font-medium" style="color: var(--o-heading)" x-text="file.name"></p>
+                      <p class="text-xs" style="color: var(--o-muted)" x-text="formatBytes(file.size)"></p>
+                    </div>
+                    <button
+                      class="o-btn o-btn--link o-btn--sm"
+                      @click.stop="file = null; $refs.fileInput.value = ''"
+                    >
+                      <svg class="h-3.5 w-3.5"><use href="#i-x" /></svg>
+                    </button>
+                  </div>
+                </template>
+              </div>
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                <!--
+                  :value + @change rather than x-model: with x-model, Alpine
+                  initialises the binding from the DOM before x-for has rendered
+                  any <option>, and the browser's fallback selection then
+                  overwrites the chosen default.
+                -->
+                <div>
+                  <label class="o-label" for="src">Current version</label>
+                  <select
+                    id="src"
+                    class="o-select"
+                    :value="sourceVersion"
+                    @change="sourceVersion = $event.target.value; refreshPlan()"
+                  >
+                    <template x-for="v in sourceOptions" :key="v">
+                      <option :value="v" :selected="v === sourceVersion" x-text="`Odoo ${v}`"></option>
+                    </template>
+                  </select>
+                </div>
+                <div>
+                  <label class="o-label" for="tgt">Migrate to</label>
+                  <select
+                    id="tgt"
+                    class="o-select"
+                    :value="targetVersion"
+                    @change="targetVersion = $event.target.value; refreshPlan()"
+                  >
+                    <template x-for="v in targetOptions" :key="v">
+                      <option
+                        :value="v"
+                        :selected="v === targetVersion"
+                        x-text="`Odoo ${v}${validatable[v] === false ? ' (unverifiable)' : ''}`"
+                      ></option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+
+              <!-- hop chain: a multi-version jump runs one hop at a time -->
+              <div x-show="plan && plan.hops.length" class="space-y-2">
+                <span class="o-label">Migration route</span>
+                <div class="o-hopchain">
+                  <span class="o-hop o-hop--anchor" x-text="`Odoo ${plan?.source_version}`"></span>
+                  <template x-for="(h, i) in (plan?.hops ?? [])" :key="i">
+                    <span class="flex items-center gap-1.5">
+                      <svg class="o-hop__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M2 8h10M9 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <span
+                        class="o-hop"
+                        :class="h.implemented ? 'o-hop--ready' : 'o-hop--todo'"
+                        :title="h.implemented
+                          ? `Rules available for ${h.source_version} → ${h.target_version}`
+                          : `No rules yet for ${h.source_version} → ${h.target_version}`"
+                        x-text="`Odoo ${h.target_version}`"
+                      ></span>
+                    </span>
+                  </template>
+                </div>
+                <p class="text-xs" style="color: var(--o-muted)">
+                  <span x-text="plan?.hops.length"></span>
+                  <span x-text="plan?.hops.length === 1 ? 'hop' : 'hops'"></span>,
+                  applied one major version at a time — the same way Odoo
+                  upgrades are done by hand.
+                </p>
+              </div>
+
+              <template x-for="(w, i) in planWarnings" :key="i">
+                <div class="o-alert o-alert--warning" x-text="w"></div>
+              </template>
+
+              <div x-show="uploadError" class="o-alert o-alert--danger" x-text="uploadError"></div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  class="o-btn o-btn--primary"
+                  @click="submitJob()"
+                  :disabled="!file || submitting"
+                >
+                  <template x-if="submitting"><span class="o-spinner"></span></template>
+                  <template x-if="!submitting"><svg class="h-4 w-4"><use href="#i-play" /></svg></template>
+                  <span x-text="submitting ? 'Uploadingâ€¦' : 'Migrate'"></span>
+                </button>
+                <p class="text-xs" style="color: var(--o-muted)">
+                  <template x-if="plan?.validatable">
+                    <span>
+                      The result is installed in a disposable Odoo
+                      <span x-text="targetVersion"></span> container to verify it.
+                    </span>
+                  </template>
+                  <template x-if="plan && !plan.validatable">
+                    <span>
+                      Odoo <span x-text="targetVersion"></span> cannot be
+                      installed yet, so this run will be reported as unverified.
+                    </span>
+                  </template>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="o-card lg:col-span-2">
+            <div class="o-card__header">
+              <span class="o-card__title">Recent migrations</span>
+              <button class="o-btn o-btn--link o-btn--sm" @click="loadJobs()">
+                <svg class="h-3.5 w-3.5"><use href="#i-refresh" /></svg>
+              </button>
+            </div>
+            <div class="o-scroll max-h-[26rem] overflow-y-auto">
+              <template x-if="!jobs.length">
+                <p class="o-empty">No migrations yet.</p>
+              </template>
+              <template x-for="row in jobs" :key="row.id">
+                <button class="o-filerow" @click="openJob(row.id)">
+                  <span class="o-badge" :class="statusBadgeClass(row.status)" x-text="row.status"></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-medium" x-text="row.module_name"></span>
+                    <span class="block text-xs" style="color: var(--o-muted)"
+                      x-text="`${row.source_version} → ${row.target_version} · ${timeAgo(row.created_at)}`"></span>
+                  </span>
+                  <span
+                    x-show="row.validation_status !== 'PENDING'"
+                    class="o-badge"
+                    :class="validationBadgeClass(row.validation_status)"
+                    x-text="row.validation_status"
+                  ></span>
+                </button>
+              </template>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- JOB ---------- -->
+        <section x-show="view === 'job' && job" class="flex h-full flex-col gap-4 p-5">
+          <!-- stage tracker -->
+          <div class="o-card flex-shrink-0">
+            <div class="o-pipeline">
+              <template x-for="stage in stages" :key="stage.key">
+                <div class="o-stage" :class="stageClass(stage.key)">
+                  <span class="o-stage__dot"></span>
+                  <div class="o-stage__name" x-text="stage.label"></div>
+                  <div class="o-stage__hint" x-text="stage.hint"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- tabs -->
+          <div class="flex flex-shrink-0 items-center gap-1 border-b" style="border-color: var(--o-border)">
+            <template x-for="t in tabs" :key="t.key">
+              <button
+                class="o-btn o-btn--link"
+                :class="tab === t.key ? 'font-semibold' : ''"
+                :style="tab === t.key
+                  ? 'border-bottom:2px solid var(--o-plum); border-radius:0'
+                  : 'color: var(--o-muted); border-radius:0'"
+                @click="tab = t.key"
+              >
+                <span x-text="t.label"></span>
+                <span
+                  x-show="t.count !== null && counts[t.key] > 0"
+                  class="o-badge o-badge--muted"
+                  x-text="counts[t.key]"
+                ></span>
+              </button>
+            </template>
+          </div>
+
+          <!-- PROGRESS TAB -->
+          <div x-show="tab === 'progress'" class="grid min-h-0 flex-1 gap-4 lg:grid-cols-3">
+            <div class="o-terminal lg:col-span-2">
+              <div class="o-terminal__bar">
+                <span
+                  class="inline-block h-2 w-2 rounded-full"
+                  :style="`background:${streaming ? 'var(--o-success)' : 'var(--o-term-dim)'}`"
+                ></span>
+                <span x-text="streaming ? 'streaming' : 'idle'"></span>
+                <span class="ml-auto" x-text="`${lines.length} lines`"></span>
+                <button
+                  class="o-navbar__link"
+                  style="color: var(--o-term-dim)"
+                  @click="autoscroll = !autoscroll"
+                  x-text="autoscroll ? 'autoscroll on' : 'autoscroll off'"
+                ></button>
+              </div>
+              <div class="o-terminal__body o-scroll" x-ref="term">
+                <template x-if="!lines.length">
+                  <div style="color: var(--o-term-dim)">
+                    Waiting for pipeline outputâ€¦
+                  </div>
+                </template>
+                <template x-for="line in lines" :key="line.seq">
+                  <div class="o-line" :class="`o-line--${line.cls}`">
+                    <span class="o-line__ts" x-text="line.ts"></span>
+                    <span x-text="line.text"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="flex min-h-0 flex-col gap-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="o-stat o-stat--success">
+                  <div class="o-stat__label">Auto-fixed</div>
+                  <div class="o-stat__value" x-text="counts.autoFixed"></div>
+                </div>
+                <div class="o-stat o-stat--warning">
+                  <div class="o-stat__label">Needs review</div>
+                  <div class="o-stat__value" x-text="counts.needsReview"></div>
+                </div>
+              </div>
+
+              <div class="o-card flex min-h-0 flex-1 flex-col">
+                <div class="o-card__header">
+                  <span class="o-card__title">Install attempts</span>
+                  <span
+                    class="o-badge"
+                    :class="validationBadgeClass(job?.validation_status)"
+                    x-text="job?.validation_status"
+                  ></span>
+                </div>
+                <div class="o-scroll min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+                  <template x-if="!job?.attempts?.length">
+                    <p class="o-empty">
+                      No install attempt yet. The sandbox runs
+                      <code>odoo -i &lt;module&gt; --stop-after-init</code> and
+                      exit code 0 is the only thing that counts as a pass.
+                    </p>
+                  </template>
+                  <template x-for="a in (job?.attempts ?? [])" :key="a.id">
+                    <div class="o-attempt" :class="`o-attempt--${a.status.toLowerCase()}`">
+                      <span class="o-badge" :class="validationBadgeClass(a.status)" x-text="a.status"></span>
+                      <span class="min-w-0 flex-1">
+                        <span class="font-medium" x-text="`Attempt ${a.attempt_no + 1} · ${a.stage}`"></span>
+                        <span
+                          x-show="a.target_file"
+                          class="block truncate text-xs"
+                          style="color: var(--o-muted)"
+                          x-text="a.target_file"
+                        ></span>
+                      </span>
+                      <span
+                        x-show="a.exit_code !== null"
+                        class="text-xs"
+                        style="color: var(--o-muted)"
+                        x-text="`exit ${a.exit_code}`"
+                      ></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+
+              <div x-show="job?.error" class="o-alert o-alert--danger">
+                <strong>Failed.</strong>
+                <span x-text="job?.error"></span>
+              </div>
+              <div x-show="job?.validation_status === 'SKIPPED'" class="o-alert o-alert--warning">
+                <strong>Unverified.</strong> No Docker daemon was reachable, so the
+                migrated module was never installed. Treat this result as unproven.
+              </div>
+            </div>
+          </div>
+
+          <!-- CHANGES TAB -->
+          <div x-show="tab === 'changes'" class="grid min-h-0 flex-1 gap-4" style="grid-template-columns: minmax(0,20rem) minmax(0,1fr)">
+            <div class="o-card flex min-h-0 flex-col">
+              <div class="o-card__header">
+                <span class="o-card__title">Files</span>
+                <span class="o-badge o-badge--muted" x-text="files.length"></span>
+              </div>
+              <div class="o-scroll min-h-0 flex-1 overflow-y-auto">
+                <template x-if="!files.length">
+                  <p class="o-empty">No files yet.</p>
+                </template>
+                <template x-for="f in files" :key="f.file_path">
+                  <button
+                    class="o-filerow"
+                    :class="selectedPath === f.file_path ? 'is-selected' : ''"
+                    @click="selectFile(f.file_path)"
+                  >
+                    <span class="o-badge" :class="dispositionBadgeClass(f.disposition)"
+                      x-text="dispositionLabel(f.disposition)"></span>
+                    <span class="o-filerow__path" :title="f.file_path" x-text="f.file_path"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+
+            <div class="o-card flex min-h-0 flex-col">
+              <div class="o-card__header">
+                <span class="o-card__title" x-text="selectedPath || 'Select a file'"></span>
+                <div class="flex items-center gap-2">
+                  <span
+                    x-show="diff && !diff.changed"
+                    class="o-badge o-badge--muted"
+                    >unchanged</span
+                  >
+                  <button
+                    class="o-btn o-btn--secondary o-btn--sm"
+                    @click="unified = !unified"
+                    x-text="unified ? 'Side by side' : 'Unified'"
+                  ></button>
+                </div>
+              </div>
+
+              <template x-if="diff && diff.changes.length">
+                <div class="space-y-1.5 border-b p-3" style="border-color: var(--o-border)">
+                  <template x-for="c in diff.changes" :key="c.id">
+                    <div class="flex items-start gap-2 text-xs">
+                      <span class="o-badge" :class="c.source === 'ai' ? 'o-badge--info' : 'o-badge--plum'"
+                        x-text="c.source === 'ai' ? 'AI' : 'RULE'"></span>
+                      <span class="min-w-0 flex-1">
+                        <span x-text="c.rationale"></span>
+                        <code
+                          x-show="c.kb_rule_id"
+                          class="ml-1"
+                          style="color: var(--o-muted)"
+                          x-text="c.kb_rule_id"
+                        ></code>
+                      </span>
+                      <code style="color: var(--o-muted)" :title="`${c.old_hash} â†’ ${c.new_hash}`"
+                        x-text="`${c.old_hash.slice(0,7)}â†’${c.new_hash.slice(0,7)}`"></code>
+                    </div>
+                  </template>
+                </div>
+              </template>
+
+              <div class="o-scroll min-h-0 flex-1 overflow-auto">
+                <template x-if="!selectedPath">
+                  <p class="o-empty">Pick a file to see what changed.</p>
+                </template>
+                <div x-show="selectedPath" x-ref="diffHost"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FINDINGS TAB -->
+          <div x-show="tab === 'findings'" class="o-card flex min-h-0 flex-1 flex-col">
+            <div class="o-card__header">
+              <span class="o-card__title">Analyzer findings</span>
+              <div class="flex items-center gap-2">
+                <template x-for="f in findingFilters" :key="f">
+                  <button
+                    class="o-btn o-btn--sm"
+                    :class="findingFilter === f ? 'o-btn--primary' : 'o-btn--secondary'"
+                    @click="findingFilter = f"
+                    x-text="f"
+                  ></button>
+                </template>
+              </div>
+            </div>
+            <div class="o-scroll min-h-0 flex-1 overflow-auto">
+              <template x-if="!visibleFindings.length">
+                <p class="o-empty">No findings to show.</p>
+              </template>
+              <table class="o-list" x-show="visibleFindings.length">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>File</th>
+                    <th>Line</th>
+                    <th>Category</th>
+                    <th>Rule</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="f in visibleFindings" :key="f.id">
+                    <tr>
+                      <td>
+                        <span class="o-badge" :class="findingBadgeClass(f.status)" x-text="f.status"></span>
+                      </td>
+                      <td>
+                        <button class="o-btn o-btn--link o-btn--sm" @click="tab='changes'; selectFile(f.file_path)">
+                          <code x-text="f.file_path"></code>
+                        </button>
+                      </td>
+                      <td>
+                        <code style="color: var(--o-muted)"
+                          x-text="f.line_start ? (f.line_end && f.line_end !== f.line_start ? `${f.line_start}-${f.line_end}` : f.line_start) : 'â€”'"></code>
+                      </td>
+                      <td><code x-text="f.category"></code></td>
+                      <td>
+                        <code style="color: var(--o-muted)" x-text="f.kb_rule_id || 'â€”'"></code>
+                        <span class="o-badge o-badge--muted ml-1" x-text="f.confidence"></span>
+                      </td>
+                      <td>
+                        <div x-text="f.message"></div>
+                        <div
+                          x-show="f.review_reason"
+                          class="mt-0.5 text-xs"
+                          style="color: var(--o-warning)"
+                          x-text="f.review_reason"
+                        ></div>
+                        <pre
+                          x-show="f.snippet"
+                          class="mt-1 overflow-x-auto rounded p-1.5 text-xs"
+                          style="background: var(--o-surface-alt); color: var(--o-muted)"
+                          x-text="f.snippet"
+                        ></pre>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- REPORT TAB -->
+          <div x-show="tab === 'report'" class="o-card min-h-0 flex-1">
+            <div class="o-card__header">
+              <span class="o-card__title">Migration report</span>
+              <button class="o-btn o-btn--secondary o-btn--sm" @click="loadReport()">
+                <svg class="h-3.5 w-3.5"><use href="#i-refresh" /></svg> Reload
+              </button>
+            </div>
+            <div class="o-scroll h-full overflow-y-auto p-5">
+              <template x-if="!reportHtml">
+                <p class="o-empty">
+                  The report is written when the job reaches
+                  <code>REPORTING</code>.
+                </p>
+              </template>
+              <article
+                x-show="reportHtml"
+                class="prose-odoo max-w-3xl"
+                x-html="reportHtml"
+              ></article>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+

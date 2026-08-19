@@ -1,0 +1,1049 @@
+/* ==========================================================================
+   OdooShift theme — Odoo design language
+
+   Palette is Odoo's own: plum primary (#714B67), teal accent (#017E84), the
+   warm off-white chrome of the Odoo backend. Light is the default because the
+   Odoo backend is light; a dark variant follows Odoo 17's dark mode. The
+   install-log pane is always dark — it's a terminal.
+   ========================================================================== */
+
+:root {
+  /* brand */
+  --o-plum: #714b67;
+  --o-plum-dark: #5b3c52;
+  --o-plum-darker: #462f40;
+  --o-plum-light: #8f6684;
+  --o-plum-wash: #f4eff3;
+  --o-teal: #017e84;
+  --o-teal-light: #00a09d;
+
+  /* chrome */
+  --o-bg: #f9f9f9;
+  --o-surface: #ffffff;
+  --o-surface-alt: #fbfafb;
+  --o-sidebar: #f0eeee;
+  --o-border: #e0e0e5;
+  --o-border-strong: #cfcfd6;
+
+  /* type */
+  --o-heading: #2b2b33;
+  --o-text: #4c4c4c;
+  --o-muted: #8f8f96;
+
+  /* status */
+  --o-success: #1f883d;
+  --o-success-wash: #e8f5eb;
+  --o-warning: #b98617;
+  --o-warning-wash: #fdf4e2;
+  --o-danger: #c8322b;
+  --o-danger-wash: #fceceb;
+  --o-info: #0f6fa8;
+  --o-info-wash: #e8f2f9;
+
+  /* diff */
+  --o-diff-add: #e6f4ea;
+  --o-diff-add-strong: #b7e0c4;
+  --o-diff-del: #fbeaea;
+  --o-diff-del-strong: #f0c2c0;
+
+  /* terminal (constant across themes) */
+  --o-term-bg: #1d1b20;
+  --o-term-bg-alt: #262329;
+  --o-term-text: #d7d3dc;
+  --o-term-dim: #8b8593;
+
+  --o-radius: 4px;
+  --o-radius-lg: 8px;
+  --o-shadow-sm: 0 1px 2px rgba(43, 43, 51, 0.08);
+  --o-shadow: 0 2px 8px rgba(43, 43, 51, 0.1);
+  --o-shadow-lg: 0 8px 28px rgba(43, 43, 51, 0.16);
+
+  --o-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --o-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", Consolas,
+    "Roboto Mono", ui-monospace, monospace;
+}
+
+:root[data-theme="dark"] {
+  --o-plum-wash: #2f2532;
+  --o-bg: #16151a;
+  --o-surface: #1e1c22;
+  --o-surface-alt: #24212a;
+  --o-sidebar: #1a181e;
+  --o-border: #322e39;
+  --o-border-strong: #453f4d;
+
+  --o-heading: #f2f0f5;
+  --o-text: #cac6d1;
+  --o-muted: #8b8593;
+
+  --o-plum-light: #b58fa8;
+  --o-teal-light: #35c3bf;
+
+  --o-success: #4ac26b;
+  --o-success-wash: #17301f;
+  --o-warning: #e3a72f;
+  --o-warning-wash: #322612;
+  --o-danger: #f0655c;
+  --o-danger-wash: #351a19;
+  --o-info: #4aa8dd;
+  --o-info-wash: #142835;
+
+  --o-diff-add: #16301f;
+  --o-diff-add-strong: #245c35;
+  --o-diff-del: #331a19;
+  --o-diff-del-strong: #6b2b28;
+
+  --o-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --o-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --o-shadow-lg: 0 10px 34px rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--o-bg);
+  color: var(--o-text);
+  font-family: var(--o-font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--o-heading);
+  font-weight: 600;
+  margin: 0;
+}
+
+a {
+  color: var(--o-plum);
+  text-decoration: none;
+}
+:root[data-theme="dark"] a {
+  color: var(--o-plum-light);
+}
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--o-mono);
+}
+
+/* --- Odoo top bar --------------------------------------------------------- */
+
+.o-navbar {
+  background: var(--o-plum);
+  color: #fff;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  box-shadow: var(--o-shadow-sm);
+  flex-shrink: 0;
+}
+
+.o-navbar__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.o-navbar__brand small {
+  font-weight: 400;
+  font-size: 0.75rem;
+  opacity: 0.72;
+  letter-spacing: 0;
+}
+
+.o-navbar__link {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--o-radius);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  font-family: inherit;
+}
+.o-navbar__link:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-decoration: none;
+}
+
+.o-navbar__user {
+  display: inline-flex;
+  align-items: center;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 0.1875rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* --- hop chain (multi-version migration route) --------------------------- */
+
+.o-hopchain {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.o-hop {
+  border-radius: 999px;
+  padding: 0.1875rem 0.5625rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.o-hop--anchor {
+  background: var(--o-sidebar);
+  color: var(--o-muted);
+  border-color: var(--o-border);
+}
+.o-hop--ready {
+  background: var(--o-plum-wash);
+  color: var(--o-plum);
+  border-color: color-mix(in srgb, var(--o-plum) 30%, transparent);
+}
+:root[data-theme="dark"] .o-hop--ready {
+  color: var(--o-plum-light);
+}
+.o-hop--todo {
+  background: var(--o-warning-wash);
+  color: var(--o-warning);
+  border-color: color-mix(in srgb, var(--o-warning) 32%, transparent);
+  border-style: dashed;
+}
+.o-hop__arrow {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--o-border-strong);
+  flex-shrink: 0;
+}
+
+/* --- breadcrumb / control panel ------------------------------------------ */
+
+.o-control-panel {
+  background: var(--o-surface);
+  border-bottom: 1px solid var(--o-border);
+  padding: 0.625rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.o-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  color: var(--o-muted);
+  min-width: 0;
+}
+.o-breadcrumb__current {
+  color: var(--o-heading);
+  font-weight: 600;
+}
+.o-breadcrumb__sep {
+  opacity: 0.45;
+}
+
+/* --- surfaces ------------------------------------------------------------- */
+
+.o-card {
+  background: var(--o-surface);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-lg);
+  box-shadow: var(--o-shadow-sm);
+}
+
+.o-card__header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--o-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.o-card__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--o-muted);
+}
+
+/* --- buttons -------------------------------------------------------------- */
+
+.o-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--o-radius);
+  padding: 0.4375rem 0.875rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease,
+    color 0.12s ease;
+  white-space: nowrap;
+}
+.o-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.o-btn--primary {
+  background: var(--o-plum);
+  border-color: var(--o-plum);
+  color: #fff;
+}
+.o-btn--primary:hover:not(:disabled) {
+  background: var(--o-plum-dark);
+  border-color: var(--o-plum-dark);
+}
+
+.o-btn--secondary {
+  background: var(--o-surface);
+  border-color: var(--o-border-strong);
+  color: var(--o-text);
+}
+.o-btn--secondary:hover:not(:disabled) {
+  background: var(--o-plum-wash);
+  border-color: var(--o-plum-light);
+  color: var(--o-plum);
+}
+:root[data-theme="dark"] .o-btn--secondary:hover:not(:disabled) {
+  color: var(--o-plum-light);
+}
+
+.o-btn--link {
+  background: none;
+  border-color: transparent;
+  color: var(--o-plum);
+  padding: 0.25rem 0.5rem;
+}
+:root[data-theme="dark"] .o-btn--link {
+  color: var(--o-plum-light);
+}
+.o-btn--link:hover:not(:disabled) {
+  background: var(--o-plum-wash);
+}
+
+.o-btn--sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* --- form controls -------------------------------------------------------- */
+
+.o-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--o-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3125rem;
+}
+
+.o-select,
+.o-input {
+  width: 100%;
+  background: var(--o-surface);
+  border: 1px solid var(--o-border-strong);
+  border-radius: var(--o-radius);
+  color: var(--o-text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  padding: 0.4375rem 0.625rem;
+}
+.o-select:focus,
+.o-input:focus {
+  outline: none;
+  border-color: var(--o-plum);
+  box-shadow: 0 0 0 3px var(--o-plum-wash);
+}
+
+/* --- drop zone ------------------------------------------------------------ */
+
+.o-dropzone {
+  border: 2px dashed var(--o-border-strong);
+  border-radius: var(--o-radius-lg);
+  background: var(--o-surface-alt);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.o-dropzone:hover {
+  border-color: var(--o-plum-light);
+  background: var(--o-plum-wash);
+}
+.o-dropzone.is-dragging {
+  border-color: var(--o-plum);
+  background: var(--o-plum-wash);
+}
+.o-dropzone.has-file {
+  border-style: solid;
+  border-color: var(--o-teal);
+  background: var(--o-surface);
+}
+
+/* --- badges --------------------------------------------------------------- */
+
+.o-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.o-badge--success {
+  background: var(--o-success-wash);
+  color: var(--o-success);
+  border-color: color-mix(in srgb, var(--o-success) 28%, transparent);
+}
+.o-badge--warning {
+  background: var(--o-warning-wash);
+  color: var(--o-warning);
+  border-color: color-mix(in srgb, var(--o-warning) 30%, transparent);
+}
+.o-badge--danger {
+  background: var(--o-danger-wash);
+  color: var(--o-danger);
+  border-color: color-mix(in srgb, var(--o-danger) 28%, transparent);
+}
+.o-badge--info {
+  background: var(--o-info-wash);
+  color: var(--o-info);
+  border-color: color-mix(in srgb, var(--o-info) 28%, transparent);
+}
+.o-badge--muted {
+  background: var(--o-sidebar);
+  color: var(--o-muted);
+  border-color: var(--o-border);
+}
+.o-badge--plum {
+  background: var(--o-plum-wash);
+  color: var(--o-plum);
+  border-color: color-mix(in srgb, var(--o-plum) 26%, transparent);
+}
+:root[data-theme="dark"] .o-badge--plum {
+  color: var(--o-plum-light);
+}
+
+/* --- stat tiles ----------------------------------------------------------- */
+
+.o-stat {
+  background: var(--o-surface);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-lg);
+  padding: 0.75rem 0.9375rem;
+}
+.o-stat__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--o-muted);
+}
+.o-stat__value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--o-heading);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.o-stat--accent .o-stat__value {
+  color: var(--o-plum);
+}
+:root[data-theme="dark"] .o-stat--accent .o-stat__value {
+  color: var(--o-plum-light);
+}
+.o-stat--success .o-stat__value {
+  color: var(--o-success);
+}
+.o-stat--warning .o-stat__value {
+  color: var(--o-warning);
+}
+.o-stat--danger .o-stat__value {
+  color: var(--o-danger);
+}
+
+/* --- pipeline stage tracker ---------------------------------------------- */
+
+.o-pipeline {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow-x: auto;
+  padding: 0.25rem;
+}
+
+.o-stage {
+  --stage-color: var(--o-muted);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 116px;
+  padding: 0.625rem 0.5rem 0.625rem 1.375rem;
+  border-top: 3px solid var(--o-border);
+  transition: border-color 0.25s ease, opacity 0.25s ease;
+  opacity: 0.55;
+}
+.o-stage__dot {
+  position: absolute;
+  top: -7px;
+  left: 0.5rem;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--o-border-strong);
+  border: 2px solid var(--o-surface);
+  transition: background-color 0.25s ease;
+}
+.o-stage__name {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--stage-color);
+}
+.o-stage__hint {
+  font-size: 0.6875rem;
+  color: var(--o-muted);
+  margin-top: 0.0625rem;
+}
+
+.o-stage.is-done {
+  opacity: 1;
+  border-top-color: var(--o-success);
+  --stage-color: var(--o-success);
+}
+.o-stage.is-done .o-stage__dot {
+  background: var(--o-success);
+}
+
+.o-stage.is-active {
+  opacity: 1;
+  border-top-color: var(--o-plum);
+  --stage-color: var(--o-plum);
+}
+:root[data-theme="dark"] .o-stage.is-active {
+  --stage-color: var(--o-plum-light);
+}
+.o-stage.is-active .o-stage__dot {
+  background: var(--o-plum);
+  animation: o-pulse 1.4s ease-in-out infinite;
+}
+
+.o-stage.is-retry {
+  opacity: 1;
+  border-top-color: var(--o-warning);
+  --stage-color: var(--o-warning);
+}
+.o-stage.is-retry .o-stage__dot {
+  background: var(--o-warning);
+  animation: o-pulse 1s ease-in-out infinite;
+}
+
+.o-stage.is-failed {
+  opacity: 1;
+  border-top-color: var(--o-danger);
+  --stage-color: var(--o-danger);
+}
+.o-stage.is-failed .o-stage__dot {
+  background: var(--o-danger);
+}
+
+@keyframes o-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .o-stage__dot {
+    animation: none !important;
+  }
+}
+
+/* --- terminal ------------------------------------------------------------- */
+
+.o-terminal {
+  background: var(--o-term-bg);
+  border: 1px solid #302c36;
+  border-radius: var(--o-radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.o-terminal__bar {
+  background: var(--o-term-bg-alt);
+  border-bottom: 1px solid #302c36;
+  padding: 0.4375rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--o-mono);
+  font-size: 0.6875rem;
+  color: var(--o-term-dim);
+  flex-shrink: 0;
+}
+
+.o-terminal__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0.625rem 0.75rem;
+  font-family: var(--o-mono);
+  font-size: 0.75rem;
+  line-height: 1.65;
+  color: var(--o-term-text);
+  scroll-behavior: smooth;
+}
+
+.o-line {
+  display: flex;
+  gap: 0.625rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 0 0.25rem;
+  border-radius: 2px;
+}
+.o-line__ts {
+  color: #6b6572;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.o-line--info {
+  color: var(--o-term-text);
+}
+.o-line--success {
+  color: #67d98a;
+  background: rgba(103, 217, 138, 0.08);
+}
+.o-line--warn {
+  color: #f0c274;
+  background: rgba(240, 194, 116, 0.09);
+}
+.o-line--error {
+  color: #ff8a80;
+  background: rgba(255, 138, 128, 0.1);
+}
+.o-line--stage {
+  color: #d2a8c6;
+  font-weight: 600;
+}
+
+/* --- attempt strip -------------------------------------------------------- */
+
+.o-attempt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--o-border);
+  border-left-width: 3px;
+  border-radius: var(--o-radius);
+  background: var(--o-surface);
+  font-size: 0.75rem;
+}
+.o-attempt--passed {
+  border-left-color: var(--o-success);
+}
+.o-attempt--failed {
+  border-left-color: var(--o-danger);
+}
+.o-attempt--skipped {
+  border-left-color: var(--o-muted);
+}
+.o-attempt--pending {
+  border-left-color: var(--o-warning);
+}
+
+/* --- list view (Odoo-style thin rows) ----------------------------------- */
+
+.o-list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.o-list thead th {
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--o-muted);
+  background: var(--o-surface-alt);
+  border-bottom: 1px solid var(--o-border);
+  padding: 0.4375rem 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.o-list tbody td {
+  border-bottom: 1px solid var(--o-border);
+  padding: 0.4375rem 0.75rem;
+  vertical-align: top;
+}
+.o-list tbody tr:hover {
+  background: var(--o-plum-wash);
+}
+
+.o-filerow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--o-border);
+  border-left: 3px solid transparent;
+  padding: 0.4375rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--o-text);
+  cursor: pointer;
+}
+.o-filerow:hover {
+  background: var(--o-plum-wash);
+}
+.o-filerow.is-selected {
+  background: var(--o-plum-wash);
+  border-left-color: var(--o-plum);
+  color: var(--o-plum);
+  font-weight: 600;
+}
+:root[data-theme="dark"] .o-filerow.is-selected {
+  color: var(--o-plum-light);
+}
+.o-filerow__path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+/* --- diff viewer ---------------------------------------------------------- */
+
+.o-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-family: var(--o-mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow: auto;
+  background: var(--o-surface);
+}
+.o-diff--unified {
+  grid-template-columns: 1fr;
+}
+
+.o-diff__pane {
+  min-width: 0;
+}
+.o-diff__pane + .o-diff__pane {
+  border-left: 1px solid var(--o-border);
+}
+
+.o-diff__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--o-surface-alt);
+  border-bottom: 1px solid var(--o-border);
+  padding: 0.3125rem 0.75rem;
+  font-family: var(--o-font);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--o-muted);
+}
+
+.o-diff__row {
+  display: flex;
+  min-height: 1.35rem;
+}
+.o-diff__gutter {
+  flex: 0 0 3.25rem;
+  text-align: right;
+  padding: 0 0.5rem;
+  color: var(--o-muted);
+  background: var(--o-surface-alt);
+  border-right: 1px solid var(--o-border);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.6875rem;
+}
+.o-diff__code {
+  flex: 1 1 auto;
+  padding: 0 0.625rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-width: 0;
+}
+.o-diff__row--add {
+  background: var(--o-diff-add);
+}
+.o-diff__row--add .o-diff__gutter {
+  background: var(--o-diff-add-strong);
+  color: var(--o-heading);
+}
+.o-diff__row--del {
+  background: var(--o-diff-del);
+}
+.o-diff__row--del .o-diff__gutter {
+  background: var(--o-diff-del-strong);
+  color: var(--o-heading);
+}
+.o-diff__row--pad {
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 6px,
+    var(--o-surface-alt) 6px,
+    var(--o-surface-alt) 12px
+  );
+}
+.o-diff__row--pad .o-diff__gutter {
+  color: transparent;
+}
+
+/* --- misc ---------------------------------------------------------------- */
+
+.o-empty {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: var(--o-muted);
+  font-size: 0.8125rem;
+}
+
+.o-alert {
+  border-radius: var(--o-radius);
+  border: 1px solid transparent;
+  border-left-width: 3px;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.8125rem;
+}
+.o-alert--danger {
+  background: var(--o-danger-wash);
+  border-color: var(--o-danger);
+  color: var(--o-danger);
+}
+.o-alert--warning {
+  background: var(--o-warning-wash);
+  border-color: var(--o-warning);
+  color: var(--o-warning);
+}
+.o-alert--info {
+  background: var(--o-info-wash);
+  border-color: var(--o-info);
+  color: var(--o-info);
+}
+
+.o-spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: o-spin 0.65s linear infinite;
+  display: inline-block;
+}
+@keyframes o-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.o-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.o-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.o-scroll::-webkit-scrollbar-thumb {
+  background: var(--o-border-strong);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* --- rendered markdown (report tab) ------------------------------------- */
+
+.prose-odoo h1,
+.prose-odoo h2,
+.prose-odoo h3 {
+  margin: 1.5rem 0 0.5rem;
+  line-height: 1.3;
+}
+.prose-odoo h1 {
+  font-size: 1.5rem;
+  margin-top: 0;
+}
+.prose-odoo h2 {
+  font-size: 1.125rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--o-border);
+}
+.prose-odoo h3 {
+  font-size: 0.9375rem;
+}
+.prose-odoo p,
+.prose-odoo ul,
+.prose-odoo ol {
+  margin: 0.625rem 0;
+}
+.prose-odoo ul,
+.prose-odoo ol {
+  padding-left: 1.375rem;
+}
+.prose-odoo li {
+  margin: 0.1875rem 0;
+}
+.prose-odoo code {
+  background: var(--o-surface-alt);
+  border: 1px solid var(--o-border);
+  border-radius: 3px;
+  padding: 0.0625rem 0.25rem;
+  font-size: 0.8125rem;
+}
+.prose-odoo pre {
+  background: var(--o-surface-alt);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius);
+  padding: 0.75rem;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+.prose-odoo pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.prose-odoo table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  margin: 0.75rem 0;
+}
+.prose-odoo th,
+.prose-odoo td {
+  border: 1px solid var(--o-border);
+  padding: 0.375rem 0.625rem;
+  text-align: left;
+}
+.prose-odoo th {
+  background: var(--o-surface-alt);
+  font-weight: 600;
+}
+.prose-odoo blockquote {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.875rem;
+  border-left: 3px solid var(--o-plum-light);
+  background: var(--o-plum-wash);
+  color: var(--o-text);
+}
+.prose-odoo hr {
+  border: 0;
+  border-top: 1px solid var(--o-border);
+  margin: 1.5rem 0;
+}
+
+/* highlight.js token colours, mapped onto the Odoo palette */
+.hljs-comment,
+.hljs-quote {
+  color: var(--o-muted);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-meta {
+  color: var(--o-plum);
+}
+:root[data-theme="dark"] .hljs-keyword,
+:root[data-theme="dark"] .hljs-selector-tag,
+:root[data-theme="dark"] .hljs-meta {
+  color: var(--o-plum-light);
+}
+.hljs-string,
+.hljs-attr,
+.hljs-attribute {
+  color: var(--o-teal);
+}
+:root[data-theme="dark"] .hljs-string,
+:root[data-theme="dark"] .hljs-attr,
+:root[data-theme="dark"] .hljs-attribute {
+  color: var(--o-teal-light);
+}
+.hljs-number,
+.hljs-literal {
+  color: var(--o-info);
+}
+.hljs-name,
+.hljs-tag {
+  color: var(--o-danger);
+}
+.hljs-title,
+.hljs-function .hljs-title {
+  color: var(--o-heading);
+  font-weight: 600;
+}

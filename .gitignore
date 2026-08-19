@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+# Every .env variant, not just the exact name. A file called
+# `.envnvapi-<key>` was created by a slipped shell command and a bare `.env`
+# rule did not match it -- the key was in the FILENAME and it went straight
+# into the index. Match the prefix and re-include only the template.
+.env*
+!.env.example
+data/
+.pytest_cache/
+*.egg-info/

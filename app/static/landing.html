@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OdooShift — upgrade Odoo modules, verified by a real install</title>
+    <meta
+      name="description"
+      content="OdooShift migrates your custom Odoo modules between major versions and proves it worked by installing the result in a disposable Odoo container."
+    />
+
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link rel="stylesheet" href="/static/theme.css" />
+    <link rel="stylesheet" href="/static/landing.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  </head>
+
+  <body class="o-landing">
+    <div x-data="landing()" x-init="boot()" x-cloak>
+      <!-- ============================ nav ============================ -->
+      <header class="o-lnav">
+        <a href="/" class="o-lnav__brand">
+          <span class="o-lnav__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 8h9a4 4 0 0 1 0 8H8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 13l-3 3 3 3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          OdooShift
+        </a>
+        <nav class="o-lnav__links">
+          <a href="#how">How it works</a>
+          <a href="#trust">Why trust it</a>
+          <a href="#versions">Versions</a>
+        </nav>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="o-btn o-btn--ghost-light" @click="openAuth('login')">
+            Sign in
+          </button>
+          <button class="o-btn o-btn--onplum" @click="openAuth('signup')">
+            Start migrating
+          </button>
+        </div>
+      </header>
+
+      <!-- ============================ hero ============================ -->
+      <section class="o-hero">
+        <div class="o-hero__mesh" aria-hidden="true"></div>
+        <div class="o-hero__inner">
+          <div class="o-hero__copy">
+            <span class="o-eyebrow">Odoo 14 → 20 · module migration</span>
+            <h1 class="o-hero__title">
+              Your custom modules<br />
+              survive the upgrade.
+            </h1>
+            <p class="o-hero__lede">
+              Every Odoo major release quietly removes the APIs your custom code
+              depends on. <strong>OdooShift</strong> finds each break, rewrites
+              it, then <strong>installs the result in a real Odoo container</strong>
+              to prove the migration actually works — and hands you a diff for
+              every single line it touched.
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <button class="o-btn o-btn--primary o-btn--lg" @click="openAuth('signup')">
+                Migrate a module
+              </button>
+              <a href="#how" class="o-btn o-btn--secondary o-btn--lg">See how it works</a>
+            </div>
+            <ul class="o-hero__proof">
+              <li><strong>Rules first</strong>, AI only where judgement is needed</li>
+              <li><strong>Exit code 0</strong> or it isn't called done</li>
+              <li><strong>Every edit audited</strong> with before/after hashes</li>
+            </ul>
+          </div>
+
+          <!-- live-looking transformation card -->
+          <div class="o-hero__demo">
+            <div class="o-demo">
+              <div class="o-demo__bar">
+                <span class="o-demo__dot" style="background:#ff6058"></span>
+                <span class="o-demo__dot" style="background:#ffbd2e"></span>
+                <span class="o-demo__dot" style="background:#28c941"></span>
+                <span class="o-demo__file" x-text="samples[sample].file"></span>
+                <span class="o-demo__tag" x-text="samples[sample].rule"></span>
+              </div>
+              <div class="o-demo__body">
+                <div class="o-demo__side">
+                  <div class="o-demo__label">Odoo <span x-text="samples[sample].from"></span></div>
+                  <pre class="o-demo__code o-demo__code--del"><code x-text="samples[sample].before"></code></pre>
+                </div>
+                <div class="o-demo__side">
+                  <div class="o-demo__label">Odoo <span x-text="samples[sample].to"></span></div>
+                  <pre class="o-demo__code o-demo__code--add"><code x-text="samples[sample].after"></code></pre>
+                </div>
+              </div>
+              <div class="o-demo__foot">
+                <span class="o-demo__why" x-text="samples[sample].why"></span>
+                <span class="o-demo__pager">
+                  <template x-for="(s, i) in samples" :key="i">
+                    <button
+                      class="o-demo__pip"
+                      :class="i === sample ? 'is-on' : ''"
+                      @click="sample = i; paused = true"
+                      :aria-label="`Show example ${i + 1}`"
+                    ></button>
+                  </template>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ problem ============================ -->
+      <section class="o-section">
+        <div class="o-wrap">
+          <h2 class="o-h2">Upgrades don't break Odoo. They break <em>your</em> code.</h2>
+          <p class="o-section__lede">
+            Core Odoo migrates itself. Your modules are on their own — and the
+            breakages are mechanical, repetitive, and easy to miss until an
+            install fails at 2am.
+          </p>
+          <div class="o-grid-3">
+            <div class="o-tile">
+              <code class="o-tile__code">attrs="{'invisible': …}"</code>
+              <p>Removed in v17. Every field, button and group that used it now needs a Python expression instead.</p>
+            </div>
+            <div class="o-tile">
+              <code class="o-tile__code">&lt;tree&gt; → &lt;list&gt;</code>
+              <p>The list view root was renamed in v18. Miss one and the view silently fails to load.</p>
+            </div>
+            <div class="o-tile">
+              <code class="o-tile__code">name_get()</code>
+              <p>Replaced by <code>_compute_display_name</code>. A semantic change, not a rename — so it needs judgement.</p>
+            </div>
+            <div class="o-tile">
+              <code class="o-tile__code">@api.one / @api.multi</code>
+              <p>Long gone from the ORM. One is a safe deletion; the other changes your method's contract.</p>
+            </div>
+            <div class="o-tile">
+              <code class="o-tile__code">t-esc → t-out</code>
+              <p>Every QWeb template in every report. Pure tedium, exactly the kind a machine should do.</p>
+            </div>
+            <div class="o-tile">
+              <code class="o-tile__code">odoo.define()</code>
+              <p>Pre-OWL JavaScript. We flag it and propose a rewrite — but always mark it for human review.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ how ============================ -->
+      <section class="o-section o-section--alt" id="how">
+        <div class="o-wrap">
+          <h2 class="o-h2">A pipeline, not a prompt</h2>
+          <p class="o-section__lede">
+            OdooShift is a deterministic state machine that wraps one
+            non-deterministic step. The AI is the smallest part of it — and it
+            never gets the last word.
+          </p>
+
+          <ol class="o-steps">
+            <li class="o-step">
+              <span class="o-step__num">1</span>
+              <h3>Analyze</h3>
+              <p>
+                No AI. Your Python is parsed with <code>ast</code>, your XML with
+                <code>lxml</code>, and matched against a versioned rule
+                knowledge base. Output: structured findings with file, line span
+                and confidence.
+              </p>
+            </li>
+            <li class="o-step">
+              <span class="o-step__num">2</span>
+              <h3>Transform</h3>
+              <p>
+                Rules first. Anything mechanical — renames, decorator removal,
+                domain translation — is done by deterministic code. Only genuinely
+                semantic changes reach the model, as a targeted span edit rather
+                than a whole-file rewrite.
+              </p>
+            </li>
+            <li class="o-step">
+              <span class="o-step__num">3</span>
+              <h3>Validate</h3>
+              <p>
+                The migrated module is installed in a disposable Odoo container:
+                <code>odoo -i &lt;module&gt; --stop-after-init</code>. Memory
+                capped, network disabled, 120-second timeout, container
+                destroyed afterwards.
+              </p>
+            </li>
+            <li class="o-step o-step--retry">
+              <span class="o-step__num">4</span>
+              <h3>Self-correct</h3>
+              <p>
+                If the install fails, the traceback is parsed to find the
+                offending file and fed back with the error attached. Bounded at
+                three attempts — after that the file is marked
+                <strong>needs review</strong>, never silently shipped.
+              </p>
+            </li>
+            <li class="o-step">
+              <span class="o-step__num">5</span>
+              <h3>Report</h3>
+              <p>
+                Per-file diffs, a one-line rationale for every change, the split
+                between auto-fixed and needs-review, the full install log, and
+                your migrated module as a zip.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============================ trust ============================ -->
+      <section class="o-section" id="trust">
+        <div class="o-wrap">
+          <h2 class="o-h2">Why you can check our work</h2>
+          <div class="o-grid-2">
+            <div class="o-claim">
+              <h3>The sandbox is the only source of truth</h3>
+              <p>
+                A migration is only reported as complete if the real install
+                exits 0. No Docker available? The job still finishes and gives
+                you the diffs — but it is labelled
+                <strong>unverified</strong>, not passed. We never dress up an
+                unproven result.
+              </p>
+            </div>
+            <div class="o-claim">
+              <h3>Every change is auditable</h3>
+              <p>
+                Each edit records the file, a SHA-256 of the content before and
+                after, the rationale, and whether a rule or the model made it.
+                You can verify the report against the zip we hand you without
+                trusting us at all.
+              </p>
+            </div>
+            <div class="o-claim">
+              <h3>Your code is never executed here</h3>
+              <p>
+                Uploads are parsed, never imported. Archive entries that use
+                traversal paths or symlinks are rejected. The only place your
+                module ever runs is the throwaway container.
+              </p>
+            </div>
+            <div class="o-claim">
+              <h3>Honest about what needs a human</h3>
+              <p>
+                JavaScript correctness cannot be proven by a module install, so
+                legacy JS is always flagged for review even when we rewrite it.
+                Partial results are labelled partial.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ versions ============================ -->
+      <section class="o-section o-section--alt" id="versions">
+        <div class="o-wrap">
+          <h2 class="o-h2">One major version at a time</h2>
+          <p class="o-section__lede">
+            Jumping several releases isn't one big rewrite — it's a chain of
+            hops, the same way an Odoo upgrade is done by hand. Pick where you
+            are and where you're going; OdooShift plans the route.
+          </p>
+
+          <div class="o-chain">
+            <template x-for="(v, i) in ladder" :key="v.version">
+              <div class="o-chain__node">
+                <span
+                  class="o-chain__chip"
+                  :class="v.validatable ? '' : 'o-chain__chip--unverifiable'"
+                  :title="v.validatable
+                    ? `Odoo ${v.version} can be installed and verified`
+                    : `Odoo ${v.version} has no Docker image yet — results cannot be verified`"
+                >
+                  <span x-text="v.version.replace('.0','')"></span>
+                </span>
+                <span class="o-chain__rail" x-show="i < ladder.length - 1" aria-hidden="true"></span>
+              </div>
+            </template>
+          </div>
+          <p class="o-chain__note">
+            Solid chips can be installed and verified.
+            <span class="o-chain__chip o-chain__chip--unverifiable o-chain__chip--inline">20</span>
+            has no published Docker image yet, so migrations targeting it are
+            reported as unverified until one exists.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============================ cta ============================ -->
+      <section class="o-cta">
+        <div class="o-wrap text-center">
+          <h2 class="o-h2 o-h2--light">Bring us your worst module.</h2>
+          <p class="o-cta__lede">
+            Upload a zip, pick two versions, and watch the pipeline run. You get
+            the diffs whether or not it passes.
+          </p>
+          <button class="o-btn o-btn--onplum o-btn--lg" @click="openAuth('signup')">
+            Create a free account
+          </button>
+        </div>
+      </section>
+
+      <footer class="o-foot">
+        <div class="o-wrap flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span><strong>OdooShift</strong></span>
+          <span class="o-foot__dim">
+            Not affiliated with Odoo S.A. Odoo is a trademark of Odoo S.A.
+          </span>
+          <a class="ml-auto" href="/docs">API docs</a>
+        </div>
+      </footer>
+
+      <!-- ============================ auth modal ============================ -->
+      <div class="o-modal" x-show="authOpen" x-transition.opacity @keydown.escape.window="closeAuth()">
+        <div class="o-modal__scrim" @click="closeAuth()"></div>
+        <div
+          class="o-modal__panel"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="mode === 'signup' ? 'Create an account' : 'Sign in'"
+        >
+          <div class="o-modal__tabs">
+            <button
+              :class="mode === 'login' ? 'is-on' : ''"
+              @click="mode = 'login'; error = ''"
+            >
+              Sign in
+            </button>
+            <button
+              :class="mode === 'signup' ? 'is-on' : ''"
+              @click="mode = 'signup'; error = ''"
+            >
+              Create account
+            </button>
+          </div>
+
+          <form class="o-modal__body" @submit.prevent="submit()">
+            <div x-show="mode === 'signup'">
+              <label class="o-label" for="name">Name</label>
+              <input
+                id="name"
+                class="o-input"
+                type="text"
+                autocomplete="name"
+                x-model="form.display_name"
+                placeholder="Optional"
+              />
+            </div>
+            <div>
+              <label class="o-label" for="email">Work email</label>
+              <input
+                id="email"
+                class="o-input"
+                type="email"
+                required
+                autocomplete="email"
+                x-model="form.email"
+                placeholder="you@company.com"
+              />
+            </div>
+            <div>
+              <label class="o-label" for="password">Password</label>
+              <input
+                id="password"
+                class="o-input"
+                type="password"
+                required
+                :autocomplete="mode === 'signup' ? 'new-password' : 'current-password'"
+                x-model="form.password"
+                :placeholder="mode === 'signup' ? 'At least 10 characters' : ''"
+              />
+              <p x-show="mode === 'signup'" class="mt-1 text-xs" style="color: var(--o-muted)">
+                Minimum 10 characters. Stored only as an argon2id hash.
+              </p>
+            </div>
+
+            <div x-show="error" class="o-alert o-alert--danger" x-text="error"></div>
+
+            <button class="o-btn o-btn--primary w-full" type="submit" :disabled="busy">
+              <template x-if="busy"><span class="o-spinner"></span></template>
+              <span x-text="busy ? 'Working…' : (mode === 'signup' ? 'Create account & start' : 'Sign in')"></span>
+            </button>
+
+            <p class="text-center text-xs" style="color: var(--o-muted)">
+              Your jobs, uploads and diffs are visible only to your account.
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function landing() {
+        return {
+          authOpen: false,
+          mode: "signup",
+          busy: false,
+          error: "",
+          form: { email: "", password: "", display_name: "" },
+
+          ladder: [],
+          sample: 0,
+          paused: false,
+
+          /* Real transformations from the v18→v19 rule set. */
+          samples: [
+            {
+              file: "views/sale_order_views.xml",
+              rule: "xml.attrs_to_python",
+              from: "18",
+              to: "19",
+              before:
+                '<field name="approver_id"\n  attrs="{\'invisible\':\n    [(\'state\', \'!=\', \'approved\')]}"/>',
+              after: '<field name="approver_id"\n  invisible="state != \'approved\'"/>',
+              why: "attrs was removed in v17 — the domain becomes a Python expression.",
+            },
+            {
+              file: "views/discount_approval_views.xml",
+              rule: "xml.button_states_to_invisible",
+              from: "18",
+              to: "19",
+              before: '<button name="action_submit"\n  string="Submit"\n  states="draft"/>',
+              after:
+                '<button name="action_submit"\n  string="Submit"\n  invisible="state not in (\'draft\',)"/>',
+              why: "states= on buttons is gone; the same logic moves into invisible.",
+            },
+            {
+              file: "models/sale_order.py",
+              rule: "py.name_get_to_compute_display_name",
+              from: "18",
+              to: "19",
+              before:
+                "def name_get(self):\n    result = []\n    for order in self:\n        result.append(\n            (order.id, order.name))\n    return result",
+              after:
+                "@api.depends('name')\ndef _compute_display_name(self):\n    for order in self:\n        order.display_name = order.name",
+              why: "A semantic change, not a rename — this one goes to the model, then gets install-verified.",
+            },
+            {
+              file: "report/discount_report.xml",
+              rule: "xml.t_esc_to_t_out",
+              from: "18",
+              to: "19",
+              before: '<span t-esc="doc.name"/>\n<p t-esc="doc.reason"/>',
+              after: '<span t-out="doc.name"/>\n<p t-out="doc.reason"/>',
+              why: "Pure tedium across every QWeb template — done by rule, no AI call.",
+            },
+          ],
+
+          async boot() {
+            document.documentElement.dataset.theme =
+              localStorage.getItem("odooshift.theme") || "light";
+
+            if (new URLSearchParams(location.search).get("auth") === "login") {
+              this.openAuth("login");
+            }
+
+            try {
+              const response = await fetch("/api/versions");
+              if (response.ok) this.ladder = (await response.json()).versions;
+            } catch (_) {
+              /* the ladder is decorative; a failure shouldn't break the page */
+            }
+
+            // Rotate the demo unless the visitor takes control or has asked for
+            // reduced motion.
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (!reduced) {
+              setInterval(() => {
+                if (!this.paused && !this.authOpen) {
+                  this.sample = (this.sample + 1) % this.samples.length;
+                }
+              }, 4200);
+            }
+          },
+
+          openAuth(mode) {
+            this.mode = mode;
+            this.error = "";
+            this.authOpen = true;
+            this.$nextTick(() => document.getElementById("email")?.focus());
+          },
+
+          closeAuth() {
+            this.authOpen = false;
+          },
+
+          async submit() {
+            this.busy = true;
+            this.error = "";
+            const path =
+              this.mode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+            const body =
+              this.mode === "signup"
+                ? this.form
+                : { email: this.form.email, password: this.form.password };
+            try {
+              const response = await fetch(path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              });
+              if (!response.ok) {
+                let detail = `${response.status} ${response.statusText}`;
+                try {
+                  const parsed = await response.json();
+                  if (parsed.detail) detail = parsed.detail;
+                } catch (_) {
+                  /* keep the status line */
+                }
+                throw new Error(detail);
+              }
+              window.location.href = "/app";
+            } catch (error) {
+              this.error = error.message;
+            } finally {
+              this.busy = false;
+            }
+          },
+        };
+      }
+    </script>
+  </body>
+</html>

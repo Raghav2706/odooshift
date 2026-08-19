@@ -1,0 +1,65 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 is the documented floor; 3.12 is what development uses.
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # The `docker`-marked tests install a module in a real Odoo container.
+      # GitHub runners *do* have Docker, but a cold pull of odoo:19 plus
+      # postgres:15 is ~1GB and several minutes -- too slow for every push. The
+      # rest of the suite is hermetic: no network, no daemon, no model.
+      - name: Test suite (excluding real-container installs)
+        run: pytest -m "not docker" -q
+        env:
+          # Belt and braces. conftest already scrubs these so a developer's .env
+          # cannot make CI hit a paid endpoint, and this makes the intent
+          # explicit for anyone reading the workflow.
+          ODOOSHIFT_AI_PROVIDER: none
+          ODOOSHIFT_DOCKER_ENABLED: "false"
+
+  sandbox:
+    # The test that actually proves a migration: it installs the migrated demo
+    # module in a real odoo:19 container and requires exit code 0. Kept in its
+    # own job so a slow image pull never blocks the fast feedback above.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Verify Docker is usable
+        run: docker run --rm hello-world
+
+      - name: Real Odoo install
+        run: pytest -m docker -v
+        env:
+          ODOOSHIFT_DOCKER_ENABLED: "true"
+          # The demo fixture depends on sale_management, whose dependency tree
+          # takes minutes to install into a cold database. The 120s production
+          # default would kill the run mid-install and report a failure that says
+          # nothing about whether the migration was correct.
+          ODOOSHIFT_INSTALL_TIMEOUT_SECONDS: "900"
+        timeout-minutes: 25

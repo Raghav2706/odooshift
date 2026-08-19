@@ -1,0 +1,52 @@
+[Unit]
+Description=OdooShift — Odoo module migration with sandbox verification
+After=network-online.target docker.service
+# The pipeline is useless without the daemon: a job would report SKIPPED
+# (unverified) rather than proving anything.
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=odooshift
+Group=odooshift
+WorkingDirectory=/home/odooshift/app
+
+# ONE worker, deliberately. The SSE event bus and the running-job registry are
+# in-process dictionaries: with two workers a browser can subscribe to the worker
+# that is not running its job and watch an empty terminal forever. SQLite would
+# contend as well. Scale by making the box bigger, not by adding workers.
+ExecStart=/home/odooshift/app/.venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 1 \
+    --proxy-headers \
+    --forwarded-allow-ips 127.0.0.1 \
+    --timeout-keep-alive 75
+
+Restart=on-failure
+RestartSec=5s
+# A migration can legitimately take many minutes; do not kill it mid-install.
+TimeoutStopSec=300
+
+# --- hardening ---
+# Note what is NOT locked down: this user is in the `docker` group, which is
+# root-equivalent on this host. These settings reduce the blast radius of a bug
+# in the app; they cannot contain someone who reaches the Docker socket.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+# ...except its own data directory, which it must write.
+ReadWritePaths=/home/odooshift/app/data
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=odooshift
+
+[Install]
+WantedBy=multi-user.target

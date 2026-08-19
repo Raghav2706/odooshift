@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Deliberately dated v18 views. Exercises:
+      * <tree> root tag (renamed to <list>)
+      * attrs="{'invisible': ...}" / 'readonly' / 'required'
+      * states="..." on a button
+      * attrs column_invisible inside an embedded list
+-->
+<odoo>
+
+    <record id="view_sale_discount_approval_tree" model="ir.ui.view">
+        <field name="name">sale.discount.approval.tree</field>
+        <field name="model">sale.discount.approval</field>
+        <field name="arch" type="xml">
+            <tree string="Discount Approvals" decoration-danger="state == 'refused'">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="discount_percent" widget="percentage"/>
+                <field name="requested_by_id"/>
+                <field name="approver_id" attrs="{'invisible': [('state', '!=', 'approved')]}"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_sale_discount_approval_form" model="ir.ui.view">
+        <field name="name">sale.discount.approval.form</field>
+        <field name="model">sale.discount.approval</field>
+        <field name="arch" type="xml">
+            <form string="Discount Approval">
+                <header>
+                    <button name="action_submit"
+                            type="object"
+                            string="Submit"
+                            class="oe_highlight"
+                            states="draft"/>
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="oe_highlight"
+                            states="submitted"/>
+                    <button name="action_refuse"
+                            type="object"
+                            string="Refuse"
+                            states="draft,submitted"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,submitted,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="request">
+                            <field name="order_id"
+                                   attrs="{'readonly': [('state', 'in', ('approved', 'refused'))]}"/>
+                            <field name="discount_percent"
+                                   attrs="{'required': [('state', '!=', 'draft')]}"/>
+                            <field name="requested_by_id"/>
+                        </group>
+                        <group name="decision">
+                            <field name="approver_id"
+                                   attrs="{'invisible': [('state', 'not in', ('approved', 'refused'))]}"/>
+                        </group>
+                    </group>
+                    <group name="justification">
+                        <field name="reason"
+                               nolabel="1"
+                               placeholder="Why is this discount justified?"
+                               attrs="{'required': ['|', ('discount_percent', '&gt;', 20.0), ('state', '=', 'refused')], 'readonly': [('state', 'in', ('approved', 'refused'))]}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sale_discount_approval_search" model="ir.ui.view">
+        <field name="name">sale.discount.approval.search</field>
+        <field name="model">sale.discount.approval</field>
+        <field name="arch" type="xml">
+            <search string="Discount Approvals">
+                <field name="name"/>
+                <field name="order_id"/>
+                <filter name="filter_pending" string="Pending"
+                        domain="[('state', '=', 'submitted')]"/>
+                <filter name="filter_mine" string="My Requests"
+                        domain="[('requested_by_id', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_discount_approval" model="ir.actions.act_window">
+        <field name="name">Discount Approvals</field>
+        <field name="res_model">sale.discount.approval</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_filter_pending': 1}</field>
+    </record>
+
+    <menuitem id="menu_sale_discount_approval"
+              name="Discount Approvals"
+              parent="sale.sale_order_menu"
+              action="action_sale_discount_approval"
+              sequence="90"/>
+
+</odoo>

@@ -1,0 +1,66 @@
+# Containerised alternative to running OdooShift under systemd.
+#
+# Prefer `deploy/odooshift.service`. This file mounts the Docker socket, which
+# is root-equivalent on the host: anything that can reach it can start a
+# privileged container. Use compose only where you cannot run on the host
+# directly. See deploy/DEPLOY.md.
+#
+#   docker compose -f deploy/docker-compose.yml up -d --build
+
+services:
+  odooshift:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+    # Bound to loopback: nginx terminates TLS and proxies to it. Publishing
+    # 0.0.0.0:8000 would expose the app directly, without TLS and without the
+    # upload limit and SSE tuning that nginx applies.
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      # THE trade-off. The VALIDATE stage asks the host daemon to run sibling
+      # Odoo and Postgres containers; without this the sandbox cannot run and
+      # every job reports SKIPPED (unverified).
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Jobs, artifacts and the SQLite database. Without this volume every
+      # account and audit trail is lost when the container is replaced.
+      - odooshift-data:/app/data
+
+    env_file:
+      - ../.env
+
+    environment:
+      # Inside the container the app must not resolve data_dir relative to a
+      # different root than the volume mount.
+      ODOOSHIFT_DATA_DIR: /app/data
+      ODOOSHIFT_DOCKER_ENABLED: "true"
+
+    # The app process itself is light; the memory that matters is claimed by the
+    # sandbox containers it starts, which are siblings and not counted here.
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+    healthcheck:
+      # Python rather than curl: the slim image ships no curl, and adding one
+      # just for a healthcheck widens the image for no benefit.
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import urllib.request, sys
+          sys.exit(0 if urllib.request.urlopen(
+              "http://127.0.0.1:8000/api/health", timeout=5
+          ).status == 200 else 1)
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  odooshift-data:

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Inherited sales-order views. Exercises nested attrs domains, states on a
+    button, an embedded <tree> with column_invisible, and a <tree> root tag in
+    the standalone list view.
+-->
+<odoo>
+
+    <record id="view_order_form_discount_approval" model="ir.ui.view">
+        <field name="name">sale.order.form.discount.approval</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//header" position="inside">
+                <button name="action_request_discount_approval"
+                        type="object"
+                        string="Request Discount Approval"
+                        class="btn-secondary"
+                        states="draft,sent"
+                        attrs="{'invisible': ['|', ('needs_discount_approval', '=', False), ('discount_approval_id', '!=', False)]}"/>
+            </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="needs_discount_approval" invisible="1"/>
+                <field name="discount_approval_id"
+                       attrs="{'invisible': [('discount_approval_id', '=', False)]}"/>
+            </xpath>
+
+            <xpath expr="//field[@name='order_line']/tree" position="inside">
+                <field name="discount"
+                       attrs="{'column_invisible': [('parent.state', 'in', ('done', 'cancel'))]}"/>
+            </xpath>
+
+            <xpath expr="//group[@name='sale_total']" position="before">
+                <group name="discount_summary"
+                       attrs="{'invisible': [('discount_total', '&lt;=', 0.0)]}">
+                    <field name="discount_total"/>
+                    <field name="discount_percent"
+                           attrs="{'readonly': ['&amp;', ('state', 'not in', ('draft', 'sent')), '|', ('needs_discount_approval', '=', True), ('discount_approval_id', '!=', False)]}"/>
+                </group>
+            </xpath>
+
+        </field>
+    </record>
+
+    <record id="view_order_tree_discount" model="ir.ui.view">
+        <field name="name">sale.order.tree.discount</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <tree string="Discounted Orders" create="false">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="date_order"/>
+                <field name="discount_percent"/>
+                <field name="needs_discount_approval"
+                       attrs="{'invisible': [('state', '=', 'cancel')]}"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_discounted_orders" model="ir.actions.act_window">
+        <field name="name">Discounted Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('discount_total', '&gt;', 0.0)]</field>
+        <field name="view_id" ref="view_order_tree_discount"/>
+    </record>
+
+</odoo>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    QWeb report template. Every t-esc must become t-out.
+-->
+<odoo>
+
+    <record id="action_report_discount_approval" model="ir.actions.report">
+        <field name="name">Discount Approval</field>
+        <field name="model">sale.discount.approval</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_discount_approval.report_discount_approval</field>
+        <field name="report_file">sale_discount_approval.report_discount_approval</field>
+        <field name="binding_model_id" ref="model_sale_discount_approval"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_discount_approval_document">
+        <t t-call="web.external_layout">
+            <t t-set="doc" t-value="doc.with_context(lang=doc.requested_by_id.lang)"/>
+            <div class="page">
+                <h2>
+                    Discount Approval
+                    <span t-esc="doc.name"/>
+                </h2>
+
+                <div class="row mt32 mb32">
+                    <div class="col-4">
+                        <strong>Sales Order:</strong>
+                        <p t-esc="doc.order_id.name or '-'"/>
+                    </div>
+                    <div class="col-4">
+                        <strong>Requested By:</strong>
+                        <p t-esc="doc.requested_by_id.name"/>
+                    </div>
+                    <div class="col-4">
+                        <strong>Status:</strong>
+                        <p t-esc="doc.state"/>
+                    </div>
+                </div>
+
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Discount</th>
+                            <th class="text-right">Order Total</th>
+                            <th class="text-right">Discount Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span t-esc="doc.discount_percent"
+                                      t-options='{"widget": "float", "precision": 2}'/>%
+                            </td>
+                            <td class="text-right">
+                                <span t-esc="doc.order_id.amount_total"
+                                      t-options='{"widget": "monetary", "display_currency": doc.order_id.currency_id}'/>
+                            </td>
+                            <td class="text-right">
+                                <span t-esc="doc.order_id.discount_total"
+                                      t-options='{"widget": "monetary", "display_currency": doc.order_id.currency_id}'/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div t-if="doc.reason" class="mt32">
+                    <strong>Justification</strong>
+                    <p t-esc="doc.reason"/>
+                </div>
+
+                <div t-if="doc.approver_id" class="mt32">
+                    Approved by <span t-esc="doc.approver_id.name"/>
+                    on <span t-esc="doc.write_date" t-options='{"widget": "date"}'/>.
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_discount_approval">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="sale_discount_approval.report_discount_approval_document"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>
