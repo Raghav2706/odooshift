@@ -692,10 +692,14 @@ def test_full_pipeline_against_a_real_odoo_container(
     ).run(job_id)
 
     assert outcome.status is JobStatus.DONE
-    assert outcome.validation in (
-        ValidationStatus.PASSED,
-        ValidationStatus.FAILED,
-    ), "a real run must produce a verified result either way"
+    # STRICT: rules-only on the demo fixture is a green install, so require it.
+    # Accepting FAILED here made the job pass whatever the sandbox decided,
+    # which is the one thing this test exists to check.
+    assert outcome.validation is ValidationStatus.PASSED, (
+        "the full pipeline no longer produces an installable module; "
+        f"validation={outcome.validation.value}. Install log tail:\n"
+        f"{(repo.get_job(job_id, owner_id=ANY_OWNER).validation_log or '')[-4000:]}"
+    )
     assert store.exists(job_id, REPORT_FILENAME)
     assert store.exists(job_id, MIGRATED_ZIP_FILENAME)
     job = repo.get_job(job_id, owner_id=ANY_OWNER)

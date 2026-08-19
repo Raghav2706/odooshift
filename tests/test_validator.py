@@ -715,12 +715,18 @@ def test_migrated_fixture_installs_in_a_real_odoo_container(
         f"install exceeded {DOCKER_TEST_TIMEOUT}s and was killed; raise "
         f"ODOOSHIFT_INSTALL_TIMEOUT_SECONDS. Tail:\n{outcome.log[-2000:]}"
     )
-    # The module still has AI-routed work outstanding (name_get, legacy JS), so a
-    # non-zero exit is informative rather than fatal -- but it must be a real
-    # result, and the log is what makes it reviewable.
-    assert outcome.exit_code is not None
-    if outcome.exit_code != 0:
-        print(
-            f"\n[docker] install exited {outcome.exit_code} after "
-            f"{outcome.duration_seconds:.0f}s; tail:\n{outcome.log[-3000:]}"
-        )
+    # STRICT: the rules alone must produce a module Odoo 19 accepts.
+    #
+    # This used to accept any exit code, on the grounds that a failure was
+    # "informative". Defensible while no passing install had ever been observed --
+    # and a blind spot the moment one had, because a rule regression would leave
+    # CI green. The fixture plus the rule set is a combination now seen to
+    # install cleanly on both Windows and a Linux runner, so anything else is a
+    # regression and should fail loudly.
+    assert outcome.exit_code == 0, (
+        f"the migrated fixture no longer installs (exit {outcome.exit_code} "
+        f"after {outcome.duration_seconds:.0f}s). Install log tail:\n"
+        f"{outcome.log[-4000:]}"
+    )
+    assert outcome.status is ValidationStatus.PASSED
+    assert outcome.passed is True
