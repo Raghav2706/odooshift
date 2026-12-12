@@ -51,6 +51,7 @@ from app.db import get_session_factory, init_db, session_scope
 from app.models import FindingStatus, Job, JobStatus
 from app.packaging import ZipValidationError, extract_module, inspect_zip
 from app.pipeline.events import bus
+from app.upgrade import web as upgrade_web
 from app.pipeline.validator import SandboxValidator
 from app.storage import (
     MIGRATED_DIR,
@@ -840,6 +841,17 @@ def app_page(user: MaybeUserDep) -> Response:
     if user is None:
         return RedirectResponse("/?auth=login", status_code=status.HTTP_303_SEE_OTHER)
     return FileResponse(STATIC_DIR / "app.html")
+
+
+@app.get("/upgrade", include_in_schema=False, response_model=None)
+def upgrade_page(user: MaybeUserDep) -> Response:
+    """One-click whole-instance upgrade (Odoo.sh). Requires sign-in."""
+    if user is None:
+        return RedirectResponse("/?auth=login", status_code=status.HTTP_303_SEE_OTHER)
+    return FileResponse(STATIC_DIR / "upgrade.html")
+
+
+app.include_router(upgrade_web.build_router(current_user))
 
 
 if STATIC_DIR.is_dir():

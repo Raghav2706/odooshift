@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OdooShift - Whole-instance upgrade</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@14.1.3/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/theme.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="/static/upgrade.js"></script>
+  </head>
+
+  <body>
+    <div x-data="upgradeApp()" x-init="boot()" x-cloak class="flex h-screen flex-col overflow-hidden">
+      <!-- top bar -->
+      <header class="o-navbar">
+        <div class="o-navbar__brand">
+          OdooShift
+          <small>Whole-instance upgrade &middot; Odoo.sh</small>
+        </div>
+        <div class="ml-auto flex items-center gap-1">
+          <a class="o-navbar__link" href="/app">Module migrations</a>
+          <button class="o-navbar__link" x-show="run" @click="newRun()">New upgrade</button>
+          <button class="o-navbar__link" @click="toggleTheme()">Theme</button>
+          <span class="o-navbar__user" x-show="user" :title="user?.email" x-text="user?.display_name"></span>
+          <button class="o-navbar__link" @click="logout()">Sign out</button>
+        </div>
+      </header>
+
+      <div class="o-control-panel">
+        <div class="o-breadcrumb">
+          <template x-if="!run"><span class="o-breadcrumb__current">Upgrade an instance</span></template>
+          <template x-if="run">
+            <span class="flex min-w-0 items-center gap-1.5">
+              <a href="#" @click.prevent="newRun()">Upgrades</a>
+              <span class="o-breadcrumb__sep">/</span>
+              <span class="o-breadcrumb__current truncate" x-text="run.source?.database"></span>
+              <span class="o-badge o-badge--plum" x-text="`${run.summary?.source_version || '?'} → ${run.target_version}`"></span>
+              <span class="o-badge" :class="statusBadge(run.status)" x-text="run.status"></span>
+            </span>
+          </template>
+        </div>
+      </div>
+
+      <main class="o-scroll min-h-0 flex-1 overflow-auto">
+        <!-- ================= START ================= -->
+        <section x-show="!run" class="mx-auto grid max-w-6xl gap-5 p-5 lg:grid-cols-5">
+          <form class="o-card lg:col-span-3" @submit.prevent="start()">
+            <div class="o-card__header"><div class="o-card__title">1. Prepare the upgrade</div></div>
+            <div class="space-y-4 p-5">
+              <p class="text-sm" style="color: var(--o-muted)">
+                Reads your production instance (read-only), sorts every installed module by who
+                upgrades it, migrates your own code into a separate download, checks OCA ports and
+                records the totals to compare after the upgrade.
+                <b>Nothing is written to Odoo or to any GitHub repository.</b>
+              </p>
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                  <label class="o-label" for="url">Production URL</label>
+                  <input id="url" class="o-input w-full" placeholder="https://yourcompany.odoo.com" x-model="form.url" required />
+                </div>
+                <div>
+                  <label class="o-label" for="db">Database</label>
+                  <input id="db" class="o-input w-full" x-model="form.database" required />
+                </div>
+                <div>
+                  <label class="o-label" for="login">Login</label>
+                  <input id="login" class="o-input w-full" autocomplete="username" x-model="form.login" required />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="o-label" for="key">API key</label>
+                  <input id="key" type="password" class="o-input w-full" autocomplete="off" x-model="form.api_key" required />
+                  <div class="mt-1 text-xs" style="color: var(--o-muted)">
+                    Used for this run only and never stored. A key from a read-only user is best.
+                  </div>
+                </div>
+                <div>
+                  <label class="o-label" for="profile">Profile</label>
+                  <select id="profile" class="o-select w-full" x-model="form.profile">
+                    <template x-for="p in options.profiles" :key="p.key">
+                      <option :value="p.key" x-text="p.title"></option>
+                    </template>
+                  </select>
+                </div>
+                <div>
+                  <label class="o-label" for="target">Upgrade to</label>
+                  <select id="target" class="o-select w-full" x-model="form.target_version">
+                    <template x-for="v in options.versions" :key="v">
+                      <option :value="v" x-text="v" :selected="v === form.target_version"></option>
+                    </template>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="o-label" for="repo">Odoo.sh repository (zip, optional)</label>
+                  <input id="repo" type="file" accept=".zip" class="o-input w-full" x-ref="repo" @change="repoName = $event.target.files[0]?.name || ''" />
+                  <div class="mt-1 text-xs" style="color: var(--o-muted)">
+                    A zip of your production branch (or only the custom addons folders), up to
+                    <span x-text="options.max_repo_mb"></span> MB. Without it, own code is listed but not migrated.
+                  </div>
+                </div>
+                <div class="sm:col-span-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  <label class="flex items-center gap-2"><input type="checkbox" x-model="form.check_oca" /> Check OCA ports on GitHub</label>
+                  <label class="flex items-center gap-2"><input type="checkbox" x-model="form.take_baseline" /> Record baseline totals</label>
+                </div>
+                <div x-show="form.take_baseline">
+                  <label class="o-label" for="cutoff">Totals up to, UTC (optional)</label>
+                  <input id="cutoff" type="datetime-local" class="o-input w-full" x-model="form.cutoff" />
+                </div>
+              </div>
+
+              <div x-show="error" class="o-alert o-alert--danger" x-text="error"></div>
+
+              <button type="submit" class="o-btn o-btn--primary w-full" :disabled="busy">
+                <span x-show="!busy">Prepare upgrade</span>
+                <span x-show="busy">Starting…</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="flex flex-col gap-5 lg:col-span-2">
+            <div class="o-card">
+              <div class="o-card__header"><div class="o-card__title">How it works</div></div>
+              <ol class="list-decimal space-y-2 p-5 pl-9 text-sm">
+                <li><b>Prepare</b> (this page): plan, migrated code, baseline.</li>
+                <li>You review the migrated code and push it to a <b>staging</b> branch yourself.</li>
+                <li>On Odoo.sh, open the staging branch &rarr; <b>Upgrade</b> tab and start the database upgrade.</li>
+                <li><b>Verify</b> (this page): compare staging's totals with the baseline.</li>
+                <li>Pass &rarr; schedule production. Fail &rarr; the report shows which company and figure moved.</li>
+              </ol>
+            </div>
+            <div class="o-card">
+              <div class="o-card__header"><div class="o-card__title">Recent upgrades</div></div>
+              <div class="p-3">
+                <template x-if="!runs.length"><div class="o-empty p-3 text-sm">None yet.</div></template>
+                <template x-for="r in runs" :key="r.id">
+                  <a href="#" class="o-filerow flex items-center gap-2" @click.prevent="open(r.id)">
+                    <span class="o-filerow__path truncate" x-text="`${r.source?.database} → ${r.target_version}`"></span>
+                    <span class="ml-auto o-badge" :class="statusBadge(r.status)" x-text="r.status"></span>
+                    <span x-show="r.verification?.status" class="o-badge" :class="statusBadge(r.verification?.status)" x-text="`verify: ${r.verification?.status}`"></span>
+                  </a>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= RUN ================= -->
+        <section x-show="run" class="flex flex-col gap-4 p-5">
+          <div class="o-card">
+            <div class="o-pipeline">
+              <template x-for="s in options.steps" :key="s.key">
+                <div class="o-stage" :class="stepClass(s.key)">
+                  <span class="o-stage__dot"></span>
+                  <div class="o-stage__name" x-text="s.label"></div>
+                  <div class="o-stage__hint" x-text="run?.steps?.[s.key] || ''"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <div x-show="run?.error" class="o-alert o-alert--danger" x-text="run?.error"></div>
+
+          <div class="grid gap-4 lg:grid-cols-3">
+            <div class="o-terminal lg:col-span-2" style="min-height: 18rem">
+              <div class="o-terminal__bar">
+                <span class="inline-block h-2 w-2 rounded-full" :style="`background:${streaming ? 'var(--o-success)' : 'var(--o-term-dim)'}`"></span>
+                <span x-text="streaming ? 'live' : 'idle'"></span>
+                <span class="ml-auto" x-text="`${lines.length} lines`"></span>
+              </div>
+              <div class="o-terminal__body o-scroll" x-ref="term" style="max-height: 22rem">
+                <template x-if="!lines.length"><div style="color: var(--o-term-dim)">No live output for this run.</div></template>
+                <template x-for="line in lines" :key="line.key">
+                  <div class="o-line" :class="`o-line--${line.cls}`">
+                    <span class="o-line__ts" x-text="line.ts"></span>
+                    <span x-text="line.text"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="o-stat"><div class="o-stat__label">Odoo upgrades</div><div class="o-stat__value" x-text="count('odoo')"></div></div>
+                <div class="o-stat o-stat--accent"><div class="o-stat__label">Our code</div><div class="o-stat__value" x-text="count('own')"></div></div>
+                <div class="o-stat o-stat--success"><div class="o-stat__label">OCA</div><div class="o-stat__value" x-text="count('oca')"></div></div>
+                <div class="o-stat o-stat--warning"><div class="o-stat__label">Vendors</div><div class="o-stat__value" x-text="count('vendor')"></div></div>
+              </div>
+              <div class="flex flex-col gap-2" x-show="run?.status === 'done' || run?.status === 'verifying'">
+                <a class="o-btn o-btn--primary text-center" :href="`/api/upgrade/runs/${run?.id}/download`">Download plan, migrated code &amp; baseline</a>
+              </div>
+              <template x-if="migrations.length">
+                <div class="o-card p-3 text-sm">
+                  <div class="o-label mb-1">Migrated modules</div>
+                  <template x-for="m in migrations" :key="m.module">
+                    <div class="flex items-center gap-2">
+                      <a class="truncate" :href="m.job_id ? `/app#job/${m.job_id}` : '#'" x-text="m.module"></a>
+                      <span class="ml-auto o-badge" :class="statusBadge(m.status)" x-text="m.status"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- verify -->
+          <div class="o-card" x-show="run?.status === 'done' || run?.status === 'verifying'">
+            <div class="o-card__header"><div class="o-card__title">2. Verify staging after the Odoo.sh upgrade</div></div>
+            <div class="p-5">
+              <template x-if="!run?.has_baseline">
+                <div class="o-alert o-alert--warning">This run has no baseline, so there is nothing to compare. Start a new one with "Record baseline totals" on.</div>
+              </template>
+              <form x-show="run?.has_baseline" class="grid gap-3 sm:grid-cols-4" @submit.prevent="verify()">
+                <div class="sm:col-span-2">
+                  <label class="o-label">Staging URL</label>
+                  <input class="o-input w-full" placeholder="https://yourcompany-staging-123.dev.odoo.com" x-model="vform.url" required />
+                </div>
+                <div><label class="o-label">Database</label><input class="o-input w-full" x-model="vform.database" required /></div>
+                <div><label class="o-label">Login</label><input class="o-input w-full" x-model="vform.login" required /></div>
+                <div class="sm:col-span-2">
+                  <label class="o-label">Staging API key</label>
+                  <input type="password" autocomplete="off" class="o-input w-full" x-model="vform.api_key" required />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="o-label">Production API key (optional, detects records changed since the baseline)</label>
+                  <input type="password" autocomplete="off" class="o-input w-full" x-model="vform.source_api_key" />
+                </div>
+                <div class="sm:col-span-4">
+                  <button class="o-btn o-btn--primary" :disabled="busy || run?.status === 'verifying'">
+                    <span x-show="run?.status !== 'verifying'">Verify staging</span>
+                    <span x-show="run?.status === 'verifying'">Verifying…</span>
+                  </button>
+                </div>
+              </form>
+              <div x-show="error && run" class="o-alert o-alert--danger mt-3" x-text="error"></div>
+
+              <template x-if="run?.verification && run.verification.status !== 'running'">
+                <div class="mt-4 o-alert"
+                     :class="run.verification.status === 'passed' ? 'o-alert--info' : 'o-alert--danger'">
+                  <b x-text="run.verification.status === 'passed' ? 'PASS: every total matches.' : (run.verification.status === 'error' ? 'Verification could not run.' : 'FAIL: some totals differ.')"></b>
+                  <span x-show="run.verification.failures" x-text="` ${run.verification.failures} mismatch(es).`"></span>
+                  <span x-show="run.verification.drift" x-text="` ${run.verification.drift} changed since the baseline.`"></span>
+                  <span x-show="run.verification.error" x-text="` ${run.verification.error}`"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- documents -->
+          <div class="o-card" x-show="planHtml || verificationHtml">
+            <div class="flex items-center gap-1 border-b px-3" style="border-color: var(--o-border)">
+              <button class="o-btn o-btn--link" :class="doc === 'plan' ? 'font-semibold' : ''" @click="doc = 'plan'" x-show="planHtml">Upgrade plan</button>
+              <button class="o-btn o-btn--link" :class="doc === 'verification' ? 'font-semibold' : ''" @click="doc = 'verification'" x-show="verificationHtml">Verification</button>
+            </div>
+            <div class="prose-odoo p-5" x-show="doc === 'plan'" x-html="planHtml"></div>
+            <div class="prose-odoo p-5" x-show="doc === 'verification'" x-html="verificationHtml"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

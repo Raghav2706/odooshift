@@ -161,6 +161,16 @@ porting the company's own code, and proving afterwards that no data was lost.
 `app/upgrade/` does those three things around the one step it cannot do: Odoo.sh
 has no public API for its **Upgrade** button, so a person presses it.
 
+**In the browser:** sign in and open `/upgrade`. Enter the production URL,
+database, login and API key, optionally attach a zip of the Odoo.sh repository,
+and press **Prepare upgrade**. Progress streams live; the plan, migrated code and
+baseline download as one zip. After the Odoo.sh upgrade, enter the staging
+branch's details and press **Verify staging** for a PASS/FAIL against the
+baseline. API keys are used for that one run and never written to disk; nothing
+is ever pushed to any GitHub repository. Plain `http://` URLs are refused unless
+`ODOOSHIFT_UPGRADE_ALLOW_HTTP=true`; uploads are capped by
+`ODOOSHIFT_UPGRADE_MAX_REPO_BYTES` (default 200 MB).
+
 ```bash
 export ODOO_API_KEY=...          # source (production) API key; read access is enough
 ```

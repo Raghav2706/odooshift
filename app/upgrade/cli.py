@@ -33,22 +33,23 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.config import KNOWN_VERSIONS, normalize_version, version_index
-from app.upgrade.code_migration import migrate_modules
-from app.upgrade.inventory import Inventory, Responsibility, build_inventory, fetch_inventory, major_version
+from app.config import KNOWN_VERSIONS, normalize_version
+from app.upgrade.inventory import Inventory, build_inventory, fetch_inventory, major_version
 from app.upgrade.oca import check_oca
 from app.upgrade.odoo_rpc import OdooConnection, OdooRpcError, XmlRpcOdooReader
 from app.upgrade.profiles import UpgradeProfile, get_profile
 from app.upgrade.repo_scan import scan_repository
-from app.upgrade.report import render_plan, render_verification
-from app.upgrade.snapshot import (
-    Snapshot,
-    compare,
-    format_cutoff,
-    measure_drift,
-    parse_cutoff,
-    take_snapshot,
+from app.upgrade.report import render_plan
+from app.upgrade.runner import (
+    PrepareRequest,
+    UpgradeError,
+    check_target,
+    load_baseline,
+    run_prepare,
+    run_verify,
+    write_json,
 )
+from app.upgrade.snapshot import format_cutoff, parse_cutoff, take_snapshot
 
 
 class CliError(Exception):
@@ -93,16 +94,10 @@ def _connection(args: argparse.Namespace, prefix: str = "") -> OdooConnection | 
 
 
 def _target(raw: str, source: str) -> str:
-    target = normalize_version(raw)
-    if version_index(target) <= version_index(source):
-        raise CliError(f"target {target} is not newer than the source {source}")
-    return target
+    return check_target(raw, source)
 
 
-def _write_json(path: Path, data: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, sort_keys=True, default=str) + "\n",
-                    encoding="utf-8")
+_write_json = write_json
 
 
 def _load_inventory(args: argparse.Namespace, profile: UpgradeProfile) -> Inventory:
@@ -156,83 +151,46 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
 
 def cmd_prepare(args: argparse.Namespace) -> int:
     """The one-click path."""
-    profile = get_profile(args.profile)
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-
-    inventory = _load_inventory(args, profile)
-    target = _target(args.target, inventory.source_version)
-    _say(f"Odoo {inventory.source_version} -> {target}: {inventory.counts()}")
-    _write_json(out / "inventory.json", inventory.to_dict())
-
-    repo_modules = None
-    migrations = None
-    if args.repo:
-        repo_modules = scan_repository(Path(args.repo))
-        _say(f"found {len(repo_modules)} module(s) in {args.repo}")
-        own = [repo_modules[m.module.name] for m in inventory.by(Responsibility.OWN)
-               if m.module.name in repo_modules]
-        if args.skip_code:
-            _say("skipping code migration (--skip-code)")
-        else:
-            migrations = migrate_modules(
-                own,
-                source_version=inventory.source_version,
-                target_version=target,
-                output_dir=out,
-                use_sandbox=args.sandbox,
-                progress=_say,
-            )
-            _write_json(out / "code_migration.json", [m.to_dict() for m in migrations])
-
-    oca = check_oca(inventory.modules, target) if args.check_oca else None
-
-    baseline = None
-    if not args.no_baseline and not args.modules_json:
-        conn = _connection(args)
-        assert conn is not None
-        cutoff = parse_cutoff(args.cutoff) if args.cutoff else datetime.now(timezone.utc)
-        _say(f"taking baseline totals up to {format_cutoff(cutoff)} UTC ...")
-        baseline = take_snapshot(XmlRpcOdooReader(conn), profile, cutoff=cutoff,
-                                 label="source (before upgrade)", database=conn.database)
-        _write_json(out / "baseline.json", baseline.to_dict())
-
-    plan = render_plan(profile=profile, inventory=inventory, target_version=target,
-                       repo_modules=repo_modules, migrations=migrations,
-                       oca_checks=oca, baseline=baseline)
-    (out / "UPGRADE_PLAN.md").write_text(plan, encoding="utf-8")
-    _say(f"done: {out / 'UPGRADE_PLAN.md'}")
+    rows = None
+    if args.modules_json:
+        data = json.loads(Path(args.modules_json).read_text(encoding="utf-8"))
+        rows = data.get("records", data) if isinstance(data, dict) else data
+    request = PrepareRequest(
+        profile=get_profile(args.profile),
+        target=args.target,
+        connection=None if rows is not None else _connection(args),
+        module_rows=rows,
+        source_version=args.source_version,
+        repo_dir=Path(args.repo) if args.repo else None,
+        check_oca=args.check_oca,
+        take_baseline=not args.no_baseline,
+        cutoff=parse_cutoff(args.cutoff) if args.cutoff else None,
+        skip_code=args.skip_code,
+        use_sandbox=args.sandbox,
+    )
+    if request.connection is None and rows is None:
+        raise CliError("give --url/--db/--login, or --modules-json")
+    result = run_prepare(request, Path(args.out), progress=_progress)
+    _say(f"done: {result.plan_path}")
     return 0
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
-    profile = get_profile(args.profile)
-    before = Snapshot.from_dict(json.loads(Path(args.baseline).read_text(encoding="utf-8")))
-    if before.profile != profile.key:
-        raise CliError(f"baseline was taken with profile {before.profile!r}")
-
-    conn = _connection(args)
-    assert conn is not None
-    _say(f"measuring totals on {conn.database} with the baseline cutoff {before.cutoff} UTC ...")
-    after = take_snapshot(XmlRpcOdooReader(conn), profile,
-                          cutoff=parse_cutoff(before.cutoff),
-                          label="staging (after upgrade)", database=conn.database)
-
-    drift = None
-    source_conn = _connection(args, "source")
-    if source_conn is not None:
-        _say("checking the source for records edited after the cutoff ...")
-        drift = measure_drift(XmlRpcOdooReader(source_conn), profile, cutoff=before.cutoff)
-
-    comparison = compare(before, after, drift=drift)
-    out = Path(args.out)
-    _write_json(out / "after.json", after.to_dict())
-    _write_json(out / "verification.json", comparison.to_dict())
-    (out / "VERIFICATION.md").write_text(render_verification(comparison, profile),
-                                        encoding="utf-8")
-    verdict = "PASS" if comparison.passed else "FAIL"
-    _say(f"{verdict}: {out / 'VERIFICATION.md'}")
+    staging = _connection(args)
+    assert staging is not None
+    comparison = run_verify(
+        get_profile(args.profile),
+        load_baseline(Path(args.baseline)),
+        staging,
+        Path(args.out),
+        source=_connection(args, "source"),
+        progress=_progress,
+    )
     return 0 if comparison.passed else 1
+
+
+def _progress(step: str, message: str, level: str = "info") -> None:
+    _say(f"[{step}] {message}")
 
 
 # --- parser ----------------------------------------------------------------------
@@ -301,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (CliError, OdooRpcError, ValueError, FileNotFoundError) as exc:
+    except (CliError, UpgradeError, OdooRpcError, ValueError, FileNotFoundError) as exc:
         _say(f"error: {exc}")
         return 2
 

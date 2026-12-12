@@ -67,6 +67,7 @@ def migrate_modules(
     output_dir: Path,
     settings: Settings | None = None,
     use_sandbox: bool = False,
+    owner_id: str | None = None,
     progress: Progress | None = None,
 ) -> list[ModuleMigrationResult]:
     """Migrate each module in ``sources`` into ``output_dir/addons/<name>``."""
@@ -115,6 +116,7 @@ def migrate_modules(
             target_version=target_version,
             module_name=inspection.module_name,
             original_filename=f"{source.rel_path} (instance upgrade)",
+            user_id=owner_id,
             hop_plan=hop_plan,
         )
         store.create_workspace(job_id)
