@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from app.upgrade.code_migration import ModuleMigrationResult
-from app.upgrade.inventory import Inventory, Responsibility
+from app.upgrade.inventory import OPEN_LICENCES, Inventory, Responsibility
 from app.upgrade.oca import OcaCheck, OcaStatus
 from app.upgrade.profiles import UpgradeProfile
 from app.upgrade.repo_scan import ModuleSource
@@ -144,8 +144,22 @@ def render_plan(
     for vendor, items in inventory.vendors().items():
         website = next((i.module.website for i in items if i.module.website), "")
         names = ", ".join(f"`{i.module.name}`" for i in items)
-        rows.append([vendor, len(items), names, website or "—"])
-    out += [_table(["Vendor", "Modules", "Technical names", "Website"], rows), ""]
+        licences = sorted({i.module.license or "none" for i in items})
+        open_items = [i for i in items if i.module.license in OPEN_LICENCES]
+        if len(open_items) == len(items):
+            fallback = "yes: open licence, OdooShift can port it if the vendor has no release"
+        elif open_items:
+            fallback = "only " + ", ".join(f"`{i.module.name}`" for i in open_items) + " (open licence)"
+        else:
+            fallback = "no: licence does not allow a modified copy"
+        rows.append([vendor, len(items), names, ", ".join(licences), fallback, website or "—"])
+    out += [
+        _table(
+            ["Vendor", "Modules", "Technical names", "Licence", "Port it ourselves?", "Website"],
+            rows,
+        ),
+        "",
+    ]
 
     # ---- baseline
     out += ["## Baseline totals", ""]

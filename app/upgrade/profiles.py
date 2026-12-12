@@ -29,6 +29,11 @@ class UpgradeProfile:
     name_tokens: tuple[str, ...] = ()
     #: Lower-case substrings that mark the *author* as the company.
     author_tokens: tuple[str, ...] = ()
+    #: Lower-case substrings of implementation-partner authors. A module by a
+    #: partner under an *open* licence (LGPL/AGPL/GPL) is bespoke work for the
+    #: company and is migrated with its own code; the same partner's paid
+    #: OPL-1 store apps stay with the vendor.
+    partner_author_tokens: tuple[str, ...] = ()
     #: Extra technical names that are ours whatever their metadata says.
     extra_own_modules: frozenset[str] = frozenset()
     companies: tuple[CompanyRef, ...] = field(default_factory=tuple)
@@ -47,6 +52,14 @@ class UpgradeProfile:
                 return f"authored by {author}"
         return None
 
+    def partner_of(self, author: str) -> str | None:
+        """Return the partner token ``author`` matches, if any."""
+        words = set(re.split(r"[^a-z0-9]+", author.lower()))
+        for token in self.partner_author_tokens:
+            if token in words or (len(token) > 4 and token in author.lower()):
+                return token
+        return None
+
     def company_ids(self) -> list[int]:
         return [c.id for c in self.companies]
 
@@ -58,6 +71,9 @@ ZAFCO = UpgradeProfile(
     title="Zafco",
     name_tokens=("zafco", "zafcoea"),
     author_tokens=("zafco",),
+    # Partners who built bespoke modules for Zafco (ppts_zafco_*, pragmatic_*,
+    # OBS's zafco_* ...). Confirm with Zafco IT before relying on this list.
+    partner_author_tokens=("ppts", "pragmatic", "obs", "uncanny", "uncannycs", "ucs", "bhumika"),
     # Studio export of Zafco's customisations (author "ZAFCO INTERNATIONAL LLC"
     # already matches; listed so a renamed author cannot drop it).
     extra_own_modules=frozenset({"studio_customization"}),

@@ -38,6 +38,8 @@ from app.upgrade.profiles import UpgradeProfile
 
 #: Licences Odoo S.A. publishes its own modules under.
 ODOO_LICENCES = frozenset({"LGPL-3", "OEEL-1"})
+#: Licences that allow modifying and redistributing a port.
+OPEN_LICENCES = frozenset({"LGPL-3", "AGPL-3", "GPL-3", "GPL-2", "LGPL-2", "MIT", "Apache-2.0"})
 #: Module states that mean "this is part of the database being upgraded".
 INSTALLED_STATES = frozenset({"installed", "to upgrade"})
 
@@ -214,6 +216,13 @@ def classify(
             module, Responsibility.OWN,
             f"placeholder author/website ({author}) left from a scaffold: in-house",
         )
+    partner = profile.partner_of(author)
+    if partner and module.license in OPEN_LICENCES:
+        return ClassifiedModule(
+            module, Responsibility.OWN,
+            f"bespoke work by implementation partner {author} ({module.license}): "
+            "migrated with the company's own code",
+        )
 
     return ClassifiedModule(
         module,
@@ -245,9 +254,14 @@ class Inventory:
     def vendors(self) -> dict[str, list[ClassifiedModule]]:
         """Vendor modules grouped by author: one conversation per vendor."""
         grouped: dict[str, list[ClassifiedModule]] = {}
+        display: dict[str, str] = {}
         for item in self.by(Responsibility.VENDOR):
-            grouped.setdefault(_vendor_key(item.module.author), []).append(item)
-        return dict(sorted(grouped.items(), key=lambda kv: (-len(kv[1]), kv[0])))
+            key = _vendor_key(item.module.author)
+            grouped.setdefault(key, []).append(item)
+            # Show the vendor as they spell themselves, not a re-cased key.
+            display.setdefault(key, re.sub(r"\s+", " ", item.module.author).strip())
+        ordered = sorted(grouped.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        return {display[key]: items for key, items in ordered}
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -260,7 +274,7 @@ class Inventory:
 
 def _vendor_key(author: str) -> str:
     """Normalise author spelling so "KSRO Labs" and "KSRO labs" group together."""
-    return re.sub(r"\s+", " ", author).strip().title()
+    return re.sub(r"\s+", " ", author).strip().casefold()
 
 
 def build_inventory(

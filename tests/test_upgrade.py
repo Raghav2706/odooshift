@@ -142,6 +142,23 @@ def test_uninstalled_modules_are_not_planned() -> None:
     assert sum(inventory.counts().values()) == len(ROWS) - 1
 
 
+@pytest.mark.parametrize(
+    ("author", "licence", "expected"),
+    [
+        ("PPTS [India] Pvt.Ltd.", "LGPL-3", Responsibility.OWN),
+        ("Pragmatic", "LGPL-3", Responsibility.OWN),
+        # The same partner's paid store app is still the vendor's.
+        ("Pragmatic Techsoft Pvt.Ltd", "OPL-1", Responsibility.VENDOR),
+        ("OBS", "LGPL-3", Responsibility.OWN),
+        # "obs" must not match inside another vendor's name.
+        ("Jobsoft Ltd", "LGPL-3", Responsibility.VENDOR),
+    ],
+)
+def test_partner_built_modules(author: str, licence: str, expected: Responsibility) -> None:
+    record = ModuleRecord(name="some_module", author=author, license=licence)
+    assert classify(record, ZAFCO).responsibility is expected
+
+
 def test_without_a_module_list_authors_decide() -> None:
     # Odoo 20 has no bundled list: fall back to the author, and say so.
     inventory = build_inventory(ROWS, ZAFCO, source_version="20.0")
@@ -179,7 +196,7 @@ def test_oca_repo_read_from_website() -> None:
 
 def test_vendors_group_case_insensitively() -> None:
     vendors = build_inventory(ROWS, ZAFCO, source_version="17.0").vendors()
-    assert [m.module.name for m in vendors["Ksro Labs"]] == [
+    assert [m.module.name for m in vendors["KSRO Labs"]] == [
         "mcp_server_odoo",
         "mcp_server_odoo_oauth",
     ]
@@ -443,7 +460,7 @@ def test_prepare_offline_end_to_end(tmp_path: Path) -> None:
     assert "Odoo 18.0 → 19.0" in plan
     assert f"`{DEMO_MODULE_NAME}`" in plan and "DONE" in plan
     assert "**source not found in checkout**" in plan  # zafco_stock etc.
-    assert "Ksro Labs" in plan
+    assert "KSRO Labs" in plan
     assert (out / "addons" / DEMO_MODULE_NAME).is_dir()
     assert json.loads((out / "code_migration.json").read_text())[0]["status"] == "DONE"
 
