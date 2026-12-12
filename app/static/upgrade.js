@@ -12,12 +12,17 @@ function escapeHtml(text) {
 }
 
 // Plans quote module names, authors and websites read from Odoo. Render
-// Markdown, but never raw HTML that may have come from those fields.
+// Markdown, but never raw HTML that may have come from those fields. The one
+// exception is the fold OdooShift itself writes around long tables: bare
+// <details>/</details> tags and a <summary> holding plain text.
+const FOLD_ONLY = /^(?:\s|<details>|<\/details>|<summary>[^<>]*<\/summary>)*$/;
+
 if (window.marked) {
   window.marked.use({
     renderer: {
       html(token) {
-        return escapeHtml(typeof token === "string" ? token : token.text || "");
+        const text = typeof token === "string" ? token : token.text || "";
+        return FOLD_ONLY.test(text) ? text : escapeHtml(text);
       },
     },
   });

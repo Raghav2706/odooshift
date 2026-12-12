@@ -485,3 +485,18 @@ def test_plan_flags_standard_module_copied_into_repo(tmp_path: Path) -> None:
                        oca_checks=None, baseline=None)
     assert "Standard modules copied into the repository" in plan
     assert "`sale` (custom/sale)" in plan
+
+
+def test_plan_folds_the_baseline_table() -> None:
+    inventory = build_inventory(ROWS, ZAFCO, source_version="17.0")
+    baseline = _snap(FakeReader("17.0", _values()), "zafco-main")
+    plan = render_plan(profile=ZAFCO, inventory=inventory, target_version="18.0",
+                       repo_modules=None, migrations=None, oca_checks=None,
+                       baseline=baseline)
+    section = plan.split("## Baseline totals", 1)[1].split("## Odoo.sh checklist", 1)[0]
+    head, folded = section.split("<details>", 1)
+    assert "cutoff" in head and "|" not in head  # the intro stays visible
+    summary, rest = folded.split("</summary>", 1)
+    rows = [line for line in rest.split("</details>")[0].splitlines() if line.startswith("|")]
+    assert f"Show all {len(rows) - 2} figures across 9 companies" in summary
+    assert rest.startswith("\n\n")  # blank line, so Markdown renders the table

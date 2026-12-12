@@ -173,7 +173,19 @@ def render_plan(
             "`verify` compares the upgraded staging database against it.",
             "",
         ]
-        out += [_snapshot_table(baseline, profile), ""]
+        table = _snapshot_table(baseline, profile)
+        figures = max(len(table.splitlines()) - 2, 0)  # minus header and rule
+        # Folded: hundreds of rows (company x measure) would bury the checklist.
+        out += [
+            "<details>",
+            f"<summary>Show all {figures} figures across "
+            f"{len(profile.companies)} companies</summary>",
+            "",
+            table,
+            "",
+            "</details>",
+            "",
+        ]
 
     # ---- checklist
     out += [
